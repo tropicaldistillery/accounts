@@ -177,8 +177,8 @@ details summary{cursor:pointer;font-weight:700;font-size:13px;letter-spacing:.06
 <label><span>Activation plans <i class="opt">(optional)</i></span><input id="activation"></label>
 <label><span>Marketing agency <i class="opt">(optional)</i></span><input id="agency"></label>
 </div>
-<h2 style="font-size:17px;margin-top:26px">SKUs on the program <b class="req">*</b></h2>
-<p class="sub" style="margin-bottom:12px">Pick each SKU, whether it's mandated or just approved, where it's placed, and how many bottles a location will use a week.</p>
+<h2 style="font-size:17px;margin-top:26px">SKUs on the program <span style="font-weight:600;color:var(--muted);text-transform:none;letter-spacing:0">(per location)</span> <b class="req">*</b></h2>
+<p class="sub" style="margin-bottom:12px">Pick each SKU, whether it's mandated or just approved, where it's placed, and how many bottles <b>each location</b> will use a week. Enter numbers for one location; the forecast multiplies them by the location count.</p>
 <div class="list" id="skuList"></div>
 <button type="button" class="add" id="addSku">+ Add SKU</button>
 </section>
@@ -302,8 +302,8 @@ function skuHtml(){
   $("skuList").innerHTML = S.skus.map((r,i)=>`<div class="item" data-t="skus" data-i="${i}">
    <label class="f2"><span>SKU</span><select data-k="sku">${opts(skuNames,r.sku,"Choose SKU")}</select></label>
    <div><label><span>Level</span></label><div class="seg">${["Mandate","Approved"].map(m=>`<button type="button" data-ma="${m}" aria-pressed="${r.ma===m}">${m}</button>`).join("")}</div></div>
-   <label class="fn"><span>Bottles / wk</span><input data-k="bpw" inputmode="decimal" value="${esc(r.bpw)}" placeholder="2"></label>
-   <label class="fn"><span>Opening cs</span><input data-k="open" inputmode="decimal" value="${esc(r.open)}" placeholder="1"></label>
+   <label class="f1"><span>Bottles / wk per location</span><input data-k="bpw" inputmode="decimal" value="${esc(r.bpw)}" placeholder="2"></label>
+   <label class="f1"><span>Opening cases per location</span><input data-k="open" inputmode="decimal" value="${esc(r.open)}" placeholder="1"></label>
    <div class="chips">${PLACES.map(([k,t])=>`<button type="button" class="chip" data-p="${k}" aria-pressed="${!!r[k]}">${t}</button>`).join("")}</div>
    <label class="f3"><span>Drink name / notes</span><input data-k="note" value="${esc(r.note)}" placeholder="e.g. Passionfruit Mai Tai"></label>
    <button type="button" class="x" data-del title="Remove SKU" aria-label="Remove SKU">✕</button></div>`).join("");
@@ -376,7 +376,7 @@ function emailHtml(c){
   ${kv("First orders expected by",fdate(f.firstOrders))}${kv("Menu go-live",fdate(f.golive))}${kv("Staff training",esc(f.training))}${kv("Activation",esc(f.activation))}
   ${kv("Marketing agency",esc(f.agency))}${kv("Menu",MENU?"Attached: "+esc(MENU.name):"")}
   ${kv("Tropical Distillery contact",[esc(f.tdName),esc(f.tdPhone),f.tdEmail?`<a href="mailto:${esc(f.tdEmail)}">${esc(f.tdEmail)}</a>`:""].filter(Boolean).join(" · "))}
-  ${c.skus.length?h("PROGRAM DETAILS")+tbl(["SKU","M/A","Back bar","Menu","Feature","Well","Shot","Notes"],c.skus.map(s=>[esc(s.sku),esc(s.ma),X(s.bb),X(s.menu),X(s.feat),X(s.well),X(s.shot),esc(s.note)])):""}
+  ${c.skus.length?h("PROGRAM DETAILS (PER LOCATION)")+tbl(["SKU","M/A","Back bar","Menu","Feature","Well","Shot","Bottles / wk per location","Opening cases per location","Notes"],c.skus.map(s=>[esc(s.sku),esc(s.ma),X(s.bb),X(s.menu),X(s.feat),X(s.well),X(s.shot),esc(s.bpw),esc(s.open),esc(s.note)])):""}
   ${S.menu.some(m=>m.drink)?h("MENU")+tbl(["Drink","SKU","Pour","Price","Spec"],S.menu.filter(m=>m.drink).map(m=>[esc(m.drink),esc(m.sku),m.pour?esc(m.pour)+" oz":"",m.price?"$"+fmt(num(m.price),2):"",esc(m.spec)]),[2,3]):""}
   ${st.length?h("UNITS BY STATE")+tbl(["Open states","Units","Control states","Units"],Array.from({length:Math.max(open.length,ctl.length)},(_,i)=>[open[i]?esc(open[i][0]):"",open[i]?open[i][1].n:"",ctl[i]?esc(ctl[i][0]):"",ctl[i]?ctl[i][1].n:""]),[1,3]):""}
   ${c.rows.length?h("FORECAST & MINIMUM INVENTORY (CASES)")+tbl(["Distributor","Units","Cases / month","Opening order","45-day minimum by SKU"],Object.values(c.rows.reduce((a,r)=>{const x=a[r.d]=a[r.d]||{d:r.d,n:0,cpm:0,open:0,min:0,by:[]}; x.n=Math.max(x.n,r.n); x.cpm+=r.cpm; x.open+=r.open; x.min+=r.min; x.by.push(esc(r.sku)+" "+fmt(r.min)); return a;},{})).map(x=>[esc(x.d),x.n,fmt(x.cpm,1),fmt(x.open),"<b>"+fmt(x.min)+"</b><br><span style=\"color:#556078;font-size:12px\">"+x.by.join(" · ")+"</span>"]).concat([["<b>Total</b>","<b>"+c.units.length+"</b>","<b>"+fmt(tot.cpm,1)+"</b>","<b>"+fmt(c.rows.reduce((a,r)=>a+r.open,0))+"</b>","<b>"+fmt(tot.min)+"</b>"]]),[1,2,3,4]):""}
@@ -419,7 +419,7 @@ function render(){
   const miss = [];
   if(!S.f.account) miss.push(["s1","Account name"]); if(!S.f.tdName || !S.f.tdEmail) miss.push(["s1","Your name and email"]);
   if(!S.f.summary) miss.push(["s2","Program summary"]); if(!S.f.start) miss.push(["s2","Start date"]);
-  if(!c.skus.length) miss.push(["s2","At least one SKU"]); else if(c.skus.some(s=>!num(s.bpw))) miss.push(["s2","Bottles a week for each SKU"]);
+  if(!c.skus.length) miss.push(["s2","At least one SKU"]); else if(c.skus.some(s=>!num(s.bpw))) miss.push(["s2","Bottles a week per location for each SKU"]);
   if(!c.units.length) miss.push(["s3","Locations"]); if(need) miss.push(["s3",need+" location"+(need>1?"s":"")+" without a distributor"]);
   const noMail = used.filter(d=>S.rec[d].on && !splitMail(S.rec[d].emails).length); if(noMail.length) miss.push(["s6","Emails for "+noMail.join(", ")]);
   const bad = [].concat(...used.map(d=>splitMail(S.rec[d].emails)), splitMail(S.f.team), splitMail(S.f.others)).filter(e=>!validMail(e)); if(bad.length) miss.push(["s6","Check these addresses: "+bad.join(", ")]);
