@@ -124,6 +124,25 @@ button:disabled:hover{background:transparent;color:var(--navy)}
 .send button:not(.primary){border-color:#cdd6e4;color:#fff}
 .send button:not(.primary):hover{background:#fff;color:var(--navy)}
 .send label{color:#e6ecf5}
+.recd{border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:12px}
+.recd.off{opacity:.6}
+.rech{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px}
+.sendsw{display:flex;align-items:center;gap:8px;color:#fff;font-size:14px;font-weight:600}
+.sendsw input{width:20px;height:20px;min-height:0;accent-color:#e84890}
+.recn{flex:1 1 220px;color:#fff;font-weight:700;font-size:16px}
+.recn .st{display:inline-block;background:var(--pink);color:#fff;border-radius:6px;padding:1px 7px;margin-right:8px;font-size:12.5px;letter-spacing:.06em}
+.recc{color:#cdd6e4;font-size:13px}
+.pms{display:flex;flex-wrap:wrap;gap:8px}
+.send .pm{display:flex;align-items:flex-start;gap:10px;text-align:left;text-transform:none;letter-spacing:0;font-weight:400;border:1.5px solid rgba(255,255,255,.3);background:transparent;color:#fff;border-radius:12px;padding:10px 14px;min-height:0;flex:0 1 300px;max-width:100%}
+.send .pm b{display:block;font-size:14.5px}.send .pm small{display:block;font-size:12.5px;color:#cdd6e4;overflow-wrap:anywhere}
+.send .pm .tick{flex:0 0 20px;height:20px;border-radius:6px;border:2px solid rgba(255,255,255,.5);margin-top:1px}
+.send .pm[aria-pressed=true]{border-color:var(--pink);background:rgba(232,72,144,.16)}
+.send .pm[aria-pressed=true] .tick{background:var(--pink) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M5 10.5l3.2 3L15 6.5' fill='none' stroke='white' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/16px no-repeat;border-color:var(--pink)}
+.send .pm:hover{background:rgba(255,255,255,.1);color:#fff}
+.pmadd{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;padding:12px;border-radius:12px;background:rgba(0,0,0,.18)}
+.pmadd label{font-size:12.5px;font-weight:600}.pmadd input{min-height:42px;padding:8px 10px;font-size:15px}
+.pmbtns{display:flex;gap:8px}
+.send .addpm{align-self:flex-start;border-style:dashed}
 .send input{border-color:rgba(255,255,255,.3)}
 details summary{cursor:pointer;font-weight:700;font-size:13px;letter-spacing:.06em;text-transform:uppercase;margin-top:16px;color:#cdd6e4}
 @media(max-width:600px){.card{padding:18px;border-radius:14px}.head{gap:10px}.num{width:32px;height:32px;font-size:15px}h2{font-size:19px}}
@@ -268,11 +287,28 @@ const CONFIG = {
     ["NV","Breakthru Beverage Nevada",""],["NY","New York Wine & Spirits",""],["OH","Heidelberg Distributing",""],["OK","RBG Spirits & Wine of Oklahoma",""],
     ["OR","Martignetti",""],["PA","Martignetti",""],["SC","RBG Spirits & Wine of South Carolina",""],["SD","RNDC Sioux Falls",""],
     ["TN","Athens Distributing",""],["TX","RBG Spirits & Wine of Texas",""],["UT","Martignetti",""],["VA","Martignetti",""],
-    ["VT","Martignetti",""],["WV","Martignetti",""],["WY","Martignetti",""],["Intl","Monarq",""]]
+    ["VT","Martignetti",""],["WV","Martignetti",""],["WY","Martignetti",""],["Intl","Monarq",""]],
+  // Portfolio managers / distributor contacts reps can pick from, one row per person per state:
+  // [state, distributor (as in the list above), name, title, email]
+  // e.g. ["FL","RBG Spirits & Wine of Florida","Jane Smith","Portfolio Manager","jane.smith@example.com"],
+  managers: [
+  ]
 };
 const CONTROL = new Set(["AL","IA","ID","ME","MI","MS","MT","NC","NH","OR","PA","UT","VA","VT","WV","WY"]);
 const PACK = Object.fromEntries(CONFIG.skus);
 const DIST = CONFIG.distributors.map(([s,n,e])=>({label:s+" – "+n,state:s,emails:e}));
+const BOOK_KEY = "td-pm-book";
+let MYBOOK = []; try { MYBOOK = JSON.parse(localStorage.getItem(BOOK_KEY)||"[]")||[]; } catch(e) {}
+const saveBook = () => { try { localStorage.setItem(BOOK_KEY, JSON.stringify(MYBOOK)); } catch(e) {} };
+// everyone known for a distributor label "ST – Name": config managers, distributor emails, and people added on this device
+function peopleFor(d){
+  const out = [], seen = new Set();
+  const add = (name,title,email,mine) => { email=String(email||"").trim(); if(!email || seen.has(email.toLowerCase())) return; seen.add(email.toLowerCase()); out.push({name:name||email,title:title||"",email,mine:!!mine}); };
+  CONFIG.managers.forEach(([st,n,name,title,email])=>{ if(st+" – "+n===d) add(name,title,email); });
+  const x = DIST.find(z=>z.label===d); if(x) String(x.emails||"").split(/[,;\s]+/).filter(Boolean).forEach(e=>add("",x.label.split(" – ")[1],e));
+  MYBOOK.forEach(m=>{ if(m.d===d) add(m.name,m.title,m.email,true); });
+  return out;
+}
 const $ = id => document.getElementById(id);
 const esc = v => String(v ?? "").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const num = v => { const n = parseFloat(v); return isFinite(n) ? n : 0; };
@@ -392,7 +428,10 @@ function emailHtml(c){
 
 function recipients(c){
   const used = [...new Set(c.units.map(l=>l.dist).filter(d=>d && d!=="Other"))];
-  used.forEach(d=>{ if(!(d in S.rec)) { const x = DIST.find(z=>z.label===d); S.rec[d] = {on:true, emails:x?x.emails:""}; } });
+  used.forEach(d=>{
+    if(!(d in S.rec)) S.rec[d] = {on:true, picked:peopleFor(d).map(p=>p.email)};   // everyone known is picked by default
+    const r = S.rec[d]; if(!r.picked){ r.picked = String(r.emails||"").split(/[,;\s]+/).filter(Boolean); delete r.emails; }
+  });
   Object.keys(S.rec).forEach(d=>{ if(!used.includes(d)) delete S.rec[d]; });
   return used;
 }
@@ -401,6 +440,20 @@ const validMail = e => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e);
 
 /* ---------- render ---------- */
 let recSig = "";
+let addingFor = null;
+function recHtml(used){
+  used = used || Object.keys(S.rec);
+  $("recList").innerHTML = used.length ? used.map(d=>{
+    const r = S.rec[d], ppl = peopleFor(d), st = d.split(" – ")[0];
+    const chips = ppl.map(p=>`<button type="button" class="pm" data-pm="${esc(p.email)}" aria-pressed="${r.picked.includes(p.email)}"><span class="tick" aria-hidden="true"></span><span><b>${esc(p.name)}</b>${p.title?`<small>${esc(p.title)}</small>`:""}<small>${esc(p.email)}</small></span></button>`).join("");
+    const form = addingFor===d ? `<div class="pmadd"><label class="f2"><span>Name</span><input data-nk="name" placeholder="First Last"></label><label class="f2"><span>Title</span><input data-nk="title" placeholder="Portfolio Manager"></label><label class="f3"><span>Email</span><input data-nk="email" type="email" placeholder="name@distributor.com"></label><div class="pmbtns"><button type="button" class="primary" data-act="saveNew">Add</button><button type="button" data-act="cancelNew">Cancel</button></div></div>` : "";
+    return `<div class="recd${r.on?"":" off"}" data-rec="${esc(d)}">
+      <div class="rech"><label class="sendsw"><input type="checkbox" data-rk="on"${r.on?" checked":""}> Send</label><div class="recn"><span class="st">${esc(st)}</span>${esc(d.split(" – ").slice(1).join(" – "))}</div><div class="recc">${r.picked.length} selected</div></div>
+      ${r.on?`<div class="pms">${chips || `<p class="sub" style="margin:0">No portfolio managers saved for ${esc(st)} yet. Add one below.</p>`}</div>${form}${addingFor===d?"":`<button type="button" class="addpm" data-act="addNew">+ Add a portfolio manager</button>`}`:""}
+    </div>`;
+  }).join("") : `<p class="sub">Distributors appear here once locations are added in step 3.</p>`;
+  if(addingFor){ const i=$("recList").querySelector('.pmadd input'); if(i) i.focus(); }
+}
 function render(){
   const c = calc();
   const tot = c.rows.reduce((a,r)=>({cpm:a.cpm+r.cpm,min:a.min+r.min,yr:a.yr+r.yr,open:a.open+r.open}),{cpm:0,min:0,yr:0,open:0});
@@ -414,15 +467,15 @@ function render(){
   $("fcList").innerHTML = byD.length ? byD.map(x=>`<div class="dist"><div class="n">${esc(x.d)}</div><div class="v"><b>${x.n}</b> locations</div><div class="v"><b>${fmt(x.cpm,1)}</b> cs / month</div><div class="v min"><b>${fmt(x.min)}</b> cs minimum<br><span style="font-size:12.5px">${esc(x.by.join(" · "))}</span></div></div>`).join("") : `<p class="sub">Add SKUs with bottles a week (step 2) and locations (step 3) to see the forecast.</p>`;
   // recipients
   const used = recipients(c); const sig = used.join("|");
-  if(sig!==recSig){ recSig=sig; $("recList").innerHTML = used.length ? used.map(d=>`<div class="item" data-rec="${esc(d)}" style="background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.18)"><label style="flex:0 0 auto;display:flex;align-items:center;gap:8px;color:#fff;font-size:14px"><input type="checkbox" data-rk="on"${S.rec[d].on?" checked":""} style="width:20px;height:20px;min-height:0;accent-color:#e84890">Send</label><div style="flex:2 1 220px;color:#fff;font-weight:600">${esc(d)}</div><label class="f3"><span style="color:#cdd6e4">Emails (comma between)</span><input data-rk="emails" value="${esc(S.rec[d].emails)}" placeholder="portfolio manager emails"></label></div>`).join("") : `<p class="sub">Distributors appear here once locations are added in step 3.</p>`; }
+  if(sig!==recSig){ recSig=sig; recHtml(used); }
   // checks
   const miss = [];
   if(!S.f.account) miss.push(["s1","Account name"]); if(!S.f.tdName || !S.f.tdEmail) miss.push(["s1","Your name and email"]);
   if(!S.f.summary) miss.push(["s2","Program summary"]); if(!S.f.start) miss.push(["s2","Start date"]);
   if(!c.skus.length) miss.push(["s2","At least one SKU"]); else if(c.skus.some(s=>!num(s.bpw))) miss.push(["s2","Bottles a week per location for each SKU"]);
   if(!c.units.length) miss.push(["s3","Locations"]); if(need) miss.push(["s3",need+" location"+(need>1?"s":"")+" without a distributor"]);
-  const noMail = used.filter(d=>S.rec[d].on && !splitMail(S.rec[d].emails).length); if(noMail.length) miss.push(["s6","Emails for "+noMail.join(", ")]);
-  const bad = [].concat(...used.map(d=>splitMail(S.rec[d].emails)), splitMail(S.f.team), splitMail(S.f.others)).filter(e=>!validMail(e)); if(bad.length) miss.push(["s6","Check these addresses: "+bad.join(", ")]);
+  const noMail = used.filter(d=>S.rec[d].on && !S.rec[d].picked.length); if(noMail.length) miss.push(["s6","Pick or add a portfolio manager for "+noMail.join(", ")]);
+  const bad = [].concat(...used.map(d=>S.rec[d].picked), splitMail(S.f.team), splitMail(S.f.others)).filter(e=>!validMail(e)); if(bad.length) miss.push(["s6","Check these addresses: "+bad.join(", ")]);
   $("checks").innerHTML = miss.length ? `<div class="note warn">Still needed before sending:<ul>${miss.map(([s,m])=>`<li><a href="#${s}" style="color:inherit">${esc(m)}</a></li>`).join("")}</ul></div>` : `<div class="note ok">Everything's in. Ready to send.</div>`;
   $("sendBtn").disabled = !!miss.length;
   // step rail
@@ -449,7 +502,26 @@ function rowEvt(e){
   render();
 }
 ["skuList","locList","menuList","conList"].forEach(id=>{ ["input","change","click"].forEach(ev=>$(id).addEventListener(ev,rowEvt)); });
-$("recList").addEventListener("input",e=>{ const it=e.target.closest("[data-rec]"); if(!it) return; const r=S.rec[it.dataset.rec]; if(e.target.dataset.rk==="on") r.on=e.target.checked; else r.emails=e.target.value; render(); });
+$("recList").addEventListener("change",e=>{ const it=e.target.closest("[data-rec]"); if(!it || e.target.dataset.rk!=="on") return; S.rec[it.dataset.rec].on=e.target.checked; recHtml(); render(); });
+function saveNewPm(it){
+  const d=it.dataset.rec, v=k=>(it.querySelector(`[data-nk="${k}"]`)||{}).value||"";
+  const email=v("email").trim(), name=v("name").trim(), title=v("title").trim();
+  const box=it.querySelector('[data-nk="email"]');
+  if(!validMail(email)){ box.setCustomValidity("Enter a valid email"); box.reportValidity(); box.oninput=()=>box.setCustomValidity(""); return; }
+  if(!peopleFor(d).some(p=>p.email.toLowerCase()===email.toLowerCase())){ MYBOOK.push({d,name,title,email,added:new Date().toISOString().slice(0,10)}); saveBook(); }
+  const r=S.rec[d]; if(!r.picked.includes(email)) r.picked.push(email);
+  addingFor=null; recHtml(); render();
+}
+$("recList").addEventListener("click",e=>{
+  const it=e.target.closest("[data-rec]"); if(!it) return; const d=it.dataset.rec, r=S.rec[d];
+  const pm=e.target.closest("[data-pm]");
+  if(pm){ const em=pm.dataset.pm; r.picked = r.picked.includes(em) ? r.picked.filter(x=>x!==em) : r.picked.concat(em); recHtml(); render(); return; }
+  const act=(e.target.closest("[data-act]")||{}).dataset?.act;
+  if(act==="addNew"){ addingFor=d; recHtml(); }
+  else if(act==="cancelNew"){ addingFor=null; recHtml(); }
+  else if(act==="saveNew") saveNewPm(it);
+});
+$("recList").addEventListener("keydown",e=>{ if(e.key==="Enter" && e.target.dataset.nk){ e.preventDefault(); saveNewPm(e.target.closest("[data-rec]")); } if(e.key==="Escape" && addingFor){ addingFor=null; recHtml(); } });
 $("addSku").onclick=()=>{ S.skus.push(newSku()); skuHtml(); render(); };
 $("addMenu").onclick=()=>{ S.menu.push({drink:"",sku:"",pour:"",price:"",spec:""}); menuHtml(); render(); };
 $("addCon").onclick=()=>{ S.cons.push({role:"",name:"",email:"",phone:""}); conHtml(); render(); };
@@ -524,8 +596,8 @@ $("sendBtn").onclick=async()=>{
   const n = m.used.filter(d=>S.rec[d].on).length;
   if(!btn.dataset.armed){ btn.dataset.armed=1; btn.textContent=`Tap again to send to ${n} distributor${n===1?"":"s"} + team`; return; }
   delete btn.dataset.armed; btn.disabled=true; btn.textContent="Sending…";
-  const to = [].concat(...m.used.filter(d=>S.rec[d].on).map(d=>splitMail(S.rec[d].emails)), splitMail(S.f.others));
-  const body = {subject:m.subject, html:mailHtml(), to:[...new Set(to)], cc:splitMail(S.f.team), replyTo:S.f.tdEmail||"", account:S.f.account, submittedBy:S.f.tdName, attachments: MENU ? [{Name:MENU.name, ContentBytes:MENU.b64}] : [], data:S};
+  const to = [].concat(...m.used.filter(d=>S.rec[d].on).map(d=>S.rec[d].picked), splitMail(S.f.others));
+  const body = {subject:m.subject, html:mailHtml(), to:[...new Set(to)], cc:splitMail(S.f.team), replyTo:S.f.tdEmail||"", account:S.f.account, submittedBy:S.f.tdName, attachments: MENU ? [{Name:MENU.name, ContentBytes:MENU.b64}] : [], newManagers: MYBOOK, data:S};
   try{ const r = await fetch(CONFIG.flowUrl,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)}); if(!r.ok) throw new Error("status "+r.status);
     msg.innerHTML=`<div class="note ok">Sent to ${body.to.length} distributor contact${body.to.length===1?"":"s"}, with ${body.cc.length} on the team copied. It's in your Outlook Sent folder.</div>`; }
   catch(e){ msg.innerHTML=`<div class="note bad">Outlook didn't take it (${esc(e.message)}). Nothing was sent. Use Copy email to send it yourself.</div>`; }
