@@ -207,7 +207,7 @@ details summary{cursor:pointer;font-weight:700;font-size:13px;letter-spacing:.06
 <div class="drop" id="drop">
 <div class="icon" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#0f2340" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg></div>
 <strong>Upload the location list</strong>
-<p>Drag the Excel or CSV file the account sent here, as is. Columns are found by their headings: location or hotel name, state, city, concept or type, distributor.</p>
+<p>Drag the Excel or CSV file the account sent here, as is. Columns are found by their headings: location or hotel name, street address, city, state, ZIP, concept or type, distributor.</p>
 <div class="row"><label class="filebtn">Choose file<input type="file" id="locFile" accept=".xlsx,.xls,.csv,.txt" hidden></label><button type="button" id="pasteBtn">Paste from Excel instead</button><button type="button" id="addLoc">Add one by hand</button></div>
 </div>
 <div id="pasteBox" hidden style="margin-top:14px"><label><span>Copy the rows in Excel, including the heading row, and paste them here</span><textarea id="pasteArea" style="min-height:120px"></textarea></label><div class="row" style="margin-top:10px"><button type="button" class="primary" id="pasteGo">Add these locations</button><button type="button" id="pasteCancel">Cancel</button></div></div>
@@ -317,7 +317,7 @@ const fdate = v => { if(!v) return ""; const [y,m,d]=v.split("-").map(Number); r
 const FIELDS = ["account","parent","concepts","acctType","channel","progType","incremental","start","end","firstOrders","golive","agency","summary","launches","training","activation","tdName","tdPhone","tdEmail","notes","team","others"];
 const PLACES = [["bb","Back bar"],["menu","Menu"],["feat","Feature"],["well","Well"],["shot","Shot"]];
 const newSku = () => ({sku:"",ma:"Mandate",bb:false,menu:false,feat:false,well:false,shot:false,bpw:"",open:"",note:""});
-const newLoc = () => ({name:"",concept:"",state:"",market:"",city:"",dist:"",skus:""});
+const newLoc = () => ({name:"",concept:"",address:"",city:"",state:"",zip:"",market:"",dist:"",skus:""});
 let S = {f:{team:CONFIG.team}, skus:[], locs:[], menu:[], cons:[], rec:{}};
 const KEY = "td-win-draft-v2";
 try { const d = JSON.parse(localStorage.getItem(KEY)||"null"); if(d && d.f) S = d; } catch(e) {}
@@ -352,8 +352,10 @@ function locHtml(){
   $("locList").innerHTML = rows.map(([r,i])=>{ const choices = r.state ? distNames.filter(d=>d.startsWith(r.state.toUpperCase()+" –")||d==="Other"||d===r.dist) : distNames;
     return `<div class="item${!r.dist||!r.state?" warn":""}" data-t="locs" data-i="${i}">
    <label class="f3"><span>Location</span><input data-k="name" value="${esc(r.name)}"></label>
-   <label class="fn"><span>State</span><input data-k="state" value="${esc(r.state)}" maxlength="4"></label>
+   <label class="f3"><span>Street address</span><input data-k="address" value="${esc(r.address||"")}" autocomplete="off"></label>
    <label class="f1"><span>City</span><input data-k="city" value="${esc(r.city)}"></label>
+   <label class="fn"><span>State</span><input data-k="state" value="${esc(r.state)}" maxlength="4"></label>
+   <label class="fn"><span>ZIP</span><input data-k="zip" value="${esc(r.zip||"")}" inputmode="numeric" maxlength="10"></label>
    <label class="fd"><span>Distributor</span><select data-k="dist">${opts(choices.length>1?choices:distNames,r.dist,"Pick distributor")}</select></label>
    <label class="f1"><span>Concept</span><input data-k="concept" value="${esc(r.concept)}"></label>
    <label class="f1"><span>SKUs <i class="opt">(blank = all)</i></span><input data-k="skus" value="${esc(r.skus)}"></label>
@@ -421,8 +423,8 @@ function emailHtml(c){
     const rows=ls.slice().sort((a,b)=>(a.city||"").localeCompare(b.city||"")||a.name.localeCompare(b.name));
     return `<table cellpadding="0" cellspacing="0" style="border-collapse:collapse;width:100%;table-layout:fixed;margin-top:12px;border:1px solid #d5dde0">
 <tr><td colspan="3" style="${T}background:#fdeef5;padding:8px 10px;border-bottom:1px solid #f3c6da"><span style="display:inline-block;background:#e84890;color:#fff;font-weight:bold;font-size:12px;letter-spacing:.06em;padding:2px 7px;border-radius:4px">${esc(st)}</span>&nbsp; <b style="font-size:14px">${ls.length} location${ls.length>1?"s":""}</b>${CONTROL.has(st)?` <span style="font-size:12px;color:#c92f74">&middot; control state</span>`:""}<span style="font-size:13px;color:#556078">&nbsp;&middot;&nbsp;${ds.map(esc).join(", ")}</span></td></tr>
-<tr><th style="${T}font-size:11px;color:#556078;text-align:left;padding:5px 10px;letter-spacing:.06em;width:48%">LOCATION</th><th style="${T}font-size:11px;color:#556078;text-align:left;padding:5px 10px;letter-spacing:.06em;width:28%">CITY</th><th style="${T}font-size:11px;color:#556078;text-align:left;padding:5px 10px;letter-spacing:.06em">CONCEPT</th></tr>
-${rows.map((l,i)=>`<tr style="background:${i%2?"#ffffff":"#f6f8f9"}"><td style="${T}font-size:13.5px;padding:5px 10px;vertical-align:top">${esc(l.name)}${l.address?`<div style="font-size:12px;color:#556078">${esc(l.address)}</div>`:""}</td><td style="${T}font-size:13.5px;padding:5px 10px;vertical-align:top">${esc(l.city||"")}</td><td style="${T}font-size:13.5px;padding:5px 10px;vertical-align:top">${esc(l.concept||"")}</td></tr>`).join("")}
+<tr><th style="${T}font-size:11px;color:#556078;text-align:left;padding:5px 10px;letter-spacing:.06em;width:38%">LOCATION</th><th style="${T}font-size:11px;color:#556078;text-align:left;padding:5px 10px;letter-spacing:.06em;width:42%">ADDRESS</th><th style="${T}font-size:11px;color:#556078;text-align:left;padding:5px 10px;letter-spacing:.06em">CONCEPT</th></tr>
+${rows.map((l,i)=>`<tr style="background:${i%2?"#ffffff":"#f6f8f9"}"><td style="${T}font-size:13.5px;padding:5px 10px;vertical-align:top">${esc(l.name)}</td><td style="${T}font-size:13.5px;padding:5px 10px;vertical-align:top">${l.address?esc(l.address)+"<br>":""}<span style="color:#556078">${esc([l.city,[st,l.zip].filter(Boolean).join(" ")].filter(Boolean).join(", "))}</span></td><td style="${T}font-size:13.5px;padding:5px 10px;vertical-align:top">${esc(l.concept||"")}</td></tr>`).join("")}
 </table>`;}).join("")}</td></tr>`:""}
   ${S.cons.some(x=>x.name)?h("ACCOUNT CONTACTS")+tbl(["Role","Name","Email","Phone"],S.cons.filter(x=>x.name).map(x=>[esc(x.role),esc(x.name),esc(x.email),esc(x.phone)])):""}
   ${f.notes?h("NOTES")+kv("",esc(f.notes).replace(/\n/g,"<br>")):""}
@@ -545,14 +547,14 @@ $("pasteCancel").onclick=()=>{ $("pasteBox").hidden=true; };
 const STATES = {alabama:"AL",alaska:"AK",arizona:"AZ",arkansas:"AR",california:"CA",colorado:"CO",connecticut:"CT",delaware:"DE","district of columbia":"DC","washington dc":"DC","washington d.c":"DC",florida:"FL",georgia:"GA",hawaii:"HI",idaho:"ID",illinois:"IL",indiana:"IN",iowa:"IA",kansas:"KS",kentucky:"KY",louisiana:"LA",maine:"ME",maryland:"MD",massachusetts:"MA",michigan:"MI",minnesota:"MN",mississippi:"MS",missouri:"MO",montana:"MT",nebraska:"NE",nevada:"NV","new hampshire":"NH","new jersey":"NJ","new mexico":"NM","new york":"NY","north carolina":"NC","north dakota":"ND",ohio:"OH",oklahoma:"OK",oregon:"OR",pennsylvania:"PA","rhode island":"RI","south carolina":"SC","south dakota":"SD",tennessee:"TN",texas:"TX",utah:"UT",vermont:"VT",virginia:"VA",washington:"WA","west virginia":"WV",wisconsin:"WI",wyoming:"WY","puerto rico":"PR"};
 const CODES = new Set(Object.values(STATES));
 const stateCode = v => { const t=String(v||"").trim().replace(/\s+/g," ").replace(/\.$/,""); if(!t) return ""; if(CODES.has(t.toUpperCase())) return t.toUpperCase(); return STATES[t.toLowerCase()] || t; };
-const COLS = {name:/^(location|locations|location name|store|store name|hotel|unit|unit name|outlet|venue|property|restaurant|account|name|site)\b/i, concept:/^(concept|type|banner|brand concept|segment|format)\b/i, state:/^(state|st|state\/country|state \/ country|province)\b/i, city:/^(city|town)\b/i, dist:/^(distributor|wholesaler|dist)\b/i, market:/^(market|market type|control|open\/control)\b/i, skus:/^(skus?|authorized skus|products?|items?)\b/i};
+const COLS = {address:/^(street address|street|address|address ?(line )?1|addr|(location|store|property|site|unit|hotel|venue) address)\b/i, zip:/^(zip|zip ?code|zipcode|postal|postal code|postcode)\b/i, name:/^(location|locations|location name|store|store name|hotel|unit|unit name|outlet|venue|property|restaurant|account|name|site)\b/i, concept:/^(concept|type|banner|brand concept|segment|format)\b/i, state:/^(state|st|state\/country|state \/ country|province)\b/i, city:/^(city|town)\b/i, dist:/^(distributor|wholesaler|dist)\b/i, market:/^(market|market type|control|open\/control)\b/i, skus:/^(skus?|authorized skus|products?|items?)\b/i};
 function detect(rows){ for(let i=0;i<Math.min(rows.length,10);i++){ const m={}; rows[i].forEach((c,j)=>{ c=String(c??"").trim(); for(const [k,re] of Object.entries(COLS)) if(m[k]==null && re.test(c)) { m[k]=j; break; } }); if(m.name!=null && Object.keys(m).length>=2) return {hi:i,map:m}; } return {hi:-1,map:{}}; }
 function importMatrix(rows, from){
   rows = rows.map(r=>r.map(c=>c==null?"":String(c).trim())).filter(r=>r.join("").trim());
   if(!rows.length) return;
   let {hi,map} = detect(rows);
   const skuCols = hi<0 ? [] : rows[hi].map((c,j)=>[skuNames.find(s=>s.toLowerCase()===c.toLowerCase()),j]).filter(x=>x[0]);
-  if(hi<0) map={name:0,concept:1,state:2,market:3,city:4,dist:5,skus:6};
+  if(hi<0) map={name:0,concept:1,address:2,city:3,state:4,zip:5,dist:6,skus:7};
   S.locs = S.locs.filter(l=>l.name.trim());
   let added=0; const bad=new Set();
   rows.slice(hi+1).forEach(r=>{ const g=k=>map[k]!=null?(r[map[k]]||""):""; const name=g("name"); if(!name) return;
@@ -562,7 +564,7 @@ function importMatrix(rows, from){
     const raw=g("dist").toLowerCase();
     const md = raw ? (DIST.find(d=>d.label.toLowerCase()===raw) || DIST.find(d=>(!state||d.state===state) && (d.label.toLowerCase().includes(raw) || raw.includes(d.label.split(" – ")[1].toLowerCase())))) : null;
     const only = DIST.filter(d=>d.state===state);
-    S.locs.push({name, concept:g("concept"), state, market: ctl||CONTROL.has(state)?"Control":"Open", city:g("city"), dist: md ? md.label : (only.length===1 ? only[0].label : ""), skus: g("skus") || flag.join(", ")}); added++; });
+    S.locs.push({name, concept:g("concept"), state, market: ctl||CONTROL.has(state)?"Control":"Open", address:g("address"), city:g("city"), zip:g("zip"), dist: md ? md.label : (only.length===1 ? only[0].label : ""), skus: g("skus") || flag.join(", ")}); added++; });
   showAll=false; locHtml(); render();
   $("impMsg").innerHTML = `<div class="note ok">Added ${added} location${added===1?"":"s"}${from?" from "+esc(from):""}.${hi<0?" No heading row was found, so columns were read in order: location, concept, state, market, city, distributor, SKUs.":""}${bad.size?" Check these states: "+esc([...bad].join(", "))+".":""}</div>`;
 }
