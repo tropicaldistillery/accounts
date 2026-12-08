@@ -133,7 +133,7 @@ button:disabled:hover{background:transparent;color:var(--navy)}
 .recn .st{display:inline-block;background:var(--pink);color:#fff;border-radius:6px;padding:1px 7px;margin-right:8px;font-size:12.5px;letter-spacing:.06em}
 .recc{color:#cdd6e4;font-size:13px}
 .pms{display:flex;flex-wrap:wrap;gap:8px}
-.send .pm{display:flex;align-items:flex-start;gap:10px;text-align:left;text-transform:none;letter-spacing:0;font-weight:400;border:1.5px solid rgba(255,255,255,.3);background:transparent;color:#fff;border-radius:12px;padding:10px 14px;min-height:0;flex:0 1 300px;max-width:100%}
+.send .pm{display:flex;align-items:flex-start;justify-content:flex-start;gap:10px;text-align:left;text-transform:none;letter-spacing:0;font-weight:400;border:1.5px solid rgba(255,255,255,.3);background:transparent;color:#fff;border-radius:12px;padding:10px 14px;min-height:0;flex:0 1 300px;max-width:100%}
 .send .pm b{display:block;font-size:14.5px}.send .pm small{display:block;font-size:12.5px;color:#cdd6e4;overflow-wrap:anywhere}
 .send .pm .tick{flex:0 0 20px;height:20px;border-radius:6px;border:2px solid rgba(255,255,255,.5);margin-top:1px}
 .send .pm[aria-pressed=true]{border-color:var(--pink);background:rgba(232,72,144,.16)}
@@ -143,6 +143,10 @@ button:disabled:hover{background:transparent;color:var(--navy)}
 .pmadd label{font-size:12.5px;font-weight:600}.pmadd input{min-height:42px;padding:8px 10px;font-size:15px}
 .pmbtns{display:flex;gap:8px}
 .send .addpm{align-self:flex-start;border-style:dashed}
+.send details.more{margin-top:10px}
+.send details.more summary{cursor:pointer;color:#cdd6e4;font-size:14px;font-weight:600;padding:6px 0}
+.send details.more .pms{margin-top:8px}
+.send .lbl{display:block;font-size:14px;font-weight:600;color:#e6ecf5;margin-bottom:8px}
 .send input{border-color:rgba(255,255,255,.3)}
 details summary{cursor:pointer;font-weight:700;font-size:13px;letter-spacing:.06em;text-transform:uppercase;margin-top:16px;color:#cdd6e4}
 @media(max-width:600px){.card{padding:18px;border-radius:14px}.head{gap:10px}.num{width:32px;height:32px;font-size:15px}h2{font-size:19px}}
@@ -249,7 +253,7 @@ details summary{cursor:pointer;font-weight:700;font-size:13px;letter-spacing:.06
 <div class="head"><div class="num">6</div><div><h2>Review & send</h2><p class="sub">Goes to each distributor below, with the team copied.</p></div></div>
 <div class="list" id="recList"></div>
 <div class="fields" style="margin-top:14px">
-<label class="wide"><span>Team copied</span><input id="team"></label>
+<div class="wide"><span class="lbl">Team copied</span><input id="team" type="hidden"><div id="teamPick"></div></div>
 <label class="wide"><span>Anyone else <i class="opt" style="color:#9fb0c8">(optional)</i></span><input id="others" placeholder="name@example.com"></label>
 </div>
 <div id="checks"></div>
@@ -273,8 +277,17 @@ const CONFIG = {
   team: "teampouncey@tropicaldistillery.com, mpouncey@tropicaldistillery.com, allie@tropicaldistillery.com",
   // Tropical Distillery contacts for the dropdown in step 1
   people: [
-    {name:"Allie Mindermann", title:"COO", phone:"", email:"allie@tropicaldistillery.com"},
-    {name:"Nicholas Arenas", title:"Account Manager", phone:"615-925-2100", email:"nick@tropicaldistillery.com"}
+    {"name": "Allie Mindermann", "title": "COO", "phone": "", "email": "allie@tropicaldistillery.com"},
+    {"name": "Nicholas Arenas", "title": "Account Manager", "phone": "615-925-2100", "email": "nick@tropicaldistillery.com"},
+    {"name": "Maurkice Pouncey", "title": "Partner / Owner", "phone": "", "email": "teampouncey@tropicaldistillery.com"},
+    {"name": "Mike Pouncey", "title": "Partner", "phone": "", "email": "mpouncey@tropicaldistillery.com"},
+    {"name": "Liz Doran", "title": "Control States & Strategic Accounts Specialist", "phone": "", "email": "liz@tropicaldistillery.com"},
+    {"name": "Ron Wilson", "title": "Market Manager, North Florida & Georgia", "phone": "", "email": "ron@tropicaldistillery.com"},
+    {"name": "Danny Villarreal", "title": "Market Manager, South Florida", "phone": "", "email": "danny@tropicaldistillery.com"},
+    {"name": "Jason Ericson", "title": "Operations / shipping", "phone": "", "email": "jason@tropicaldistillery.com"},
+    {"name": "Michael Giro", "title": "Sales team (South FL per 2027 plan)", "phone": "", "email": "mike@tropicaldistillery.com"},
+    {"name": "Joe Wooten", "title": "Sales team (South FL per 2027 plan)", "phone": "", "email": "joe@tropicaldistillery.com"},
+    {"name": "Lyndsey Conrad", "title": "National Accounts", "phone": "", "email": "lc@doshombres.com"}
   ],
   skus: [["Lychee",6],["Espresso",6],["Key Lime Pie",6],["Mango",6],["Orange",6],["Citrus",6],["TD Vodka 1L",12],["KG Vodka 1L",12],["Tropical Rum 1L",12],["Twin P Whiskey",6],["Blishens",6],["Strawberry Blood Orange RTD",24]],
   distributors: [
@@ -287,26 +300,154 @@ const CONFIG = {
     ["NV","Breakthru Beverage Nevada",""],["NY","New York Wine & Spirits",""],["OH","Heidelberg Distributing",""],["OK","RBG Spirits & Wine of Oklahoma",""],
     ["OR","Martignetti",""],["PA","Martignetti",""],["SC","RBG Spirits & Wine of South Carolina",""],["SD","RNDC Sioux Falls",""],
     ["TN","Athens Distributing",""],["TX","RBG Spirits & Wine of Texas",""],["UT","Martignetti",""],["VA","Martignetti",""],
-    ["VT","Martignetti",""],["WV","Martignetti",""],["WY","Martignetti",""],["Intl","Monarq",""]],
+    ["VT","Martignetti",""],["WV","Martignetti",""],["WY","Martignetti",""],["NM","RBG Spirits & Wine of New Mexico",""],["RI","Burke Distributing",""],["WI","LibDib",""],["Intl","Monarq",""]],
   // Portfolio managers / distributor contacts reps can pick from, one row per person per state:
-  // [state, distributor (as in the list above), name, title, email]
-  // e.g. ["FL","RBG Spirits & Wine of Florida","Jane Smith","Portfolio Manager","jane.smith@example.com"],
+  // [state, distributor (as in the list above), name, title, email, picked by default (1/0)]
   managers: [
+    ["AZ", "RBG Spirits & Wine of Arizona", "Jeff Runkel", "", "JRunkel@reyesholdings.com", 1],
+    ["AZ", "RBG Spirits & Wine of Arizona", "Matt Elliot", "Brand Manager", "MElliot@reyesholdings.com", 1],
+    ["AZ", "RBG Spirits & Wine of Arizona", "Mike Schwertley", "", "MSchwertley@reyesholdings.com", 0],
+    ["CA", "Breakthru Beverage California", "Collin Hecht", "Chain Channel Manager, Trade Development", "checht@breakthrubev.com", 1],
+    ["CA", "Breakthru Beverage California", "Matt Doggett", "On Premise Sales Rep (NorCal)", "mdoggett@breakthrubev.com", 0],
+    ["CA", "Breakthru Beverage California", "Kevin Mooney", "Business Manager", "kmooney@breakthrubev.com", 1],
+    ["CA", "Breakthru Beverage California", "Jason Griffin", "Business Manager (outgoing CA)", "jagriffin@breakthrubev.com", 0],
+    ["CO", "RBG Spirits & Wine of Colorado", "Michael Bonder", "Brand Manager", "MBonder@reyesholdings.com", 1],
+    ["CT", "LibDib", "David Holt", "Portfolio Manager", "david.holt@libdib.com", 1],
+    ["DC", "RBG Spirits & Wine of DC", "Daniel Butler", "", "DButler@reyesholdings.com", 1],
+    ["FL", "RBG Spirits & Wine of Florida", "Anthony Nasso", "Portfolio Director", "ANasso@reyesholdings.com", 1],
+    ["FL", "RBG Spirits & Wine of Florida", "Charles Stevens", "Senior RBG leader", "CAStevens@reyesholdings.com", 0],
+    ["FL", "RBG Spirits & Wine of Florida", "David Boothe", "VP Sales", "DBoothe@reyesholdings.com", 0],
+    ["FL", "RBG Spirits & Wine of Florida", "Elvin Ramos", "Publix category reviews", "ERamos@reyesholdings.com", 0],
+    ["FL", "RBG Spirits & Wine of Florida", "Ian Colston", "Field Execution Manager", "IBColston@reyesholdings.com", 0],
+    ["FL", "RBG Spirits & Wine of Florida", "JR Hayman", "Brand Manager", "JHayman@reyesholdings.com", 1],
+    ["FL", "RBG Spirits & Wine of Florida", "Marigris Dulcio", "Supply Chain Planner II", "MDulcio@reyesholdings.com", 0],
+    ["FL", "RBG Spirits & Wine of Florida", "Ian Beglau", "Sales Manager - Broward & Palm Beach", "WBeglau@reyesholdings.com", 0],
+    ["FL", "RBG Spirits & Wine of Florida", "Sly Cosmopoulos", "Mixology Manager / Beverage Marketing Manager", "SCosmopoulos@reyesholdings.com", 0],
+    ["FL", "RBG Spirits & Wine of Florida", "Haley Yazge", "Supplier presentation/accounts lead", "HYazge@reyesholdings.com", 1],
+    ["FL", "RBG Spirits & Wine of Florida", "Jordan Carlos", "Account Executive, Customer Leadership On Premise", "JCarlos1@reyesholdings.com", 1],
+    ["FL", "RBG Spirits & Wine of Florida", "Michelle Murphy", "", "MMMurphy@reyesholdings.com", 0],
+    ["FL", "RBG Spirits & Wine of Florida", "Douglas Lepkowski", "", "DLepkowski@reyesholdings.com", 0],
+    ["GA", "National Distributing Co", "Dawnmarie Brown", "NDC Training Manager", "dawnmarie.brown@natdistco.com", 0],
+    ["NM", "RBG Spirits & Wine of New Mexico", "Dawnmarie Brown", "NDC Training Manager", "dawnmarie.brown@natdistco.com", 0],
+    ["GA", "National Distributing Co", "Cashton Rae", "Portfolio Manager - NDC Georgia", "cashton.rae@natdistco.com", 1],
+    ["GA", "National Distributing Co", "Evan Karst", "GA Director of Sales", "evan.karst@natdistco.com", 0],
+    ["GA", "National Distributing Co", "Mark Herrmann", "On Premise DSM", "Mark.Herrmann@natdistco.com", 0],
+    ["GA", "National Distributing Co", "Mike Ellinghaus", "EVP Georgia and New Mexico", "Mike.Ellinghaus@natdistco.com", 0],
+    ["GA", "National Distributing Co", "Glory Carter", "New Accounts & Regional Accounts Manager, On Premise - Georgia", "Glory.Carter@natdistco.com", 1],
+    ["HI", "Island Distributing", "Timothy Moore", "EVP Hawaii", "tmoore@reyesholdings.com", 0],
+    ["HI", "Island Distributing", "Valerie Rubio", "Division Manager, BPM- Portfolio & Finance", "vrubio@reyesholdings.com", 1],
+    ["IA", "Martignetti", "Sarah Otis", "Division Manager Iowa", "sotis@martignetti.com", 1],
+    ["IL", "LibDib", "Cheryl Durzy", "CEO LibDib", "cheryl.durzy@libdib.com", 1],
+    ["WI", "LibDib", "Cheryl Durzy", "CEO LibDib", "cheryl.durzy@libdib.com", 1],
+    ["KS", "Standard Beverage", "Colby Wallis", "Director of Pinnacle", "colby.wallis@stdbev.com", 1],
+    ["KS", "Standard Beverage", "Shane Walter", "EVP Spirits", "shane.walter@stdbev.com", 1],
+    ["LA", "RBG Spirits & Wine of Louisiana", "Thomas Moies", "Brand Manager", "tmoies@reyesholdings.com", 1],
+    ["MA", "Burke Distributing", "John Spressert", "Sales Supervisor (On Premise)", "jspressert@burkedist.com", 1],
+    ["MA", "Burke Distributing", "Morgan Coyne", "Brand Manager", "mcoyne@burkedist.com", 1],
+    ["MA", "Burke Distributing", "Ron Tucker", "Purchasing Analyst", "rontucker@burkedist.com", 0],
+    ["MD", "RBG Spirits & Wine of Maryland", "Brent Hunsinger", "Brand Manager MD/DC/VA", "BHunsinger@reyesholdings.com", 1],
+    ["DC", "RBG Spirits & Wine of DC", "Brent Hunsinger", "Brand Manager MD/DC/VA", "BHunsinger@reyesholdings.com", 1],
+    ["MD", "RBG Spirits & Wine of Maryland", "Bridget Webb", "Inside Sales Supervisor - MD/DC/SC", "BWebb1@reyesholdings.com", 1],
+    ["SC", "RBG Spirits & Wine of South Carolina", "Bridget Webb", "Inside Sales Supervisor - MD/DC/SC", "BWebb1@reyesholdings.com", 1],
+    ["MI", "Martignetti", "Brian Pizzuti", "RNDC Michigan – delivery agent", "Brian.Pizzuti@RNDC-USA.COM", 1],
+    ["MI", "Martignetti", "Lien Sheets", "RNDC Michigan – delivery agent", "Lien.Sheets@RNDC-USA.COM", 1],
+    ["MI", "Martignetti", "Sarah Keating", "RNDC Michigan – delivery agent", "Sarah.Keating@RNDC-USA.COM", 1],
+    ["MS", "Martignetti", "David McKenna", "On-Premise Mgr (casinos)", "drmckenna@martignetti.com", 1],
+    ["MS", "Martignetti", "Doug Newman", "Division Mgr - Spirits", "dnewman@martignetti.com", 1],
+    ["NC", "Martignetti", "Lauren Wiseman", "", "lwiseman@martignetti.com", 1],
+    ["NJ", "Fedway Associates", "Chad Seyler", "Sales Manager, National Accounts", "cseyler@fedway.com", 1],
+    ["NJ", "Fedway Associates", "Kevin Orozovich", "", "korozovich@fedway.com", 1],
+    ["NJ", "Fedway Associates", "Norman Wechsler", "Purchasing (POs)", "nwechsler@fedway.com", 0],
+    ["NM", "RBG Spirits & Wine of New Mexico", "jhill", "", "jhill@reyesholdings.com", 0],
+    ["NM", "RBG Spirits & Wine of New Mexico", "Zach Saam", "Director Portfolio/Finance", "zsaam@reyesholdings.com", 1],
+    ["NM", "RBG Spirits & Wine of New Mexico", "C. Gonzalez", "Division Manager Retail", "cgonzalez@reyesholdings.com", 0],
+    ["NV", "Breakthru Beverage Nevada", "Alan Rousseau", "Business Manager, Trade Development Wine-Spirits", "arousseau@breakthrubev.com", 1],
+    ["NV", "Breakthru Beverage Nevada", "Shalom Davidson", "Revenue Manager", "SDavidson@BreakthruBev.com", 1],
+    ["NY", "New York Wine & Spirits", "Jim Palumbo", "Portfolio Manager", "JPalumbo@ManhattanBeer.net", 1],
+    ["NY", "New York Wine & Spirits", "Christian Caceres", "", "CCaceres@ManhattanBeer.net", 1],
+    ["NY", "New York Wine & Spirits", "Madel Lubiano", "Procurement", "MLubiano@ManhattanBeer.net", 0],
+    ["KY", "Heidelberg Distributing", "Joe Hayden", "KY main point of contact", "Joe.Hayden@HeidelbergDistributing.com", 1],
+    ["OH", "Heidelberg Distributing", "Joe Hayden", "KY main point of contact", "Joe.Hayden@HeidelbergDistributing.com", 1],
+    ["OH", "Heidelberg Distributing", "Joshua Mulberry", "", "Joshua.Mulberry@HeidelbergDistributing.com", 1],
+    ["OH", "Heidelberg Distributing", "Megan Beckwith", "", "Megan.Beckwith@HeidelbergDistributing.com", 1],
+    ["OH", "Heidelberg Distributing", "Nick Howrey", "Pricing/quotes", "Nick.Howrey@HeidelbergDistributing.com", 0],
+    ["OH", "Heidelberg Distributing", "Ross Babbert", "Director of Brand Development - Low Proof Spirits", "Ross.Babbert@HeidelbergDistributing.com", 1],
+    ["OK", "RBG Spirits & Wine of Oklahoma", "Kevin Bradshaw", "Brand Manager - Spirits/Wine/Beer", "KBradshaw@reyesholdings.com", 1],
+    ["PA", "Martignetti", "Amanda Strickhouser", "", "astrickhouser@martignetti.com", 1],
+    ["PA", "Martignetti", "Anita Snider", "Assistant Vice President, Sales", "asnider@martignetti.com", 1],
+    ["RI", "Burke Distributing", "Paula Steele", "", "Paulas@burkedist.com", 1],
+    ["SC", "RBG Spirits & Wine of South Carolina", "Rob Nirenberg", "Brand Manager", "rnirenberg@reyesholdings.com", 1],
+    ["TN", "Athens Distributing", "Abby Waltz", "On-Premise Sales", "awaltz@adctn.com", 1],
+    ["TN", "Athens Distributing", "Elizabeth Dickson", "On-Premise Sales", "edickson@adctn.com", 1],
+    ["TN", "Athens Distributing", "Bill Marshall", "", "bmarshall@adctn.com", 0],
+    ["TN", "Athens Distributing", "Chris Verble", "Purchasing / inventory", "cverble@adctn.com", 0],
+    ["TN", "Athens Distributing", "Will Moore", "Sales Manager", "wmoore@adctn.com", 1],
+    ["TX", "RBG Spirits & Wine of Texas", "Conner Edmark", "", "CEdmark@reyesholdings.com", 0],
+    ["TX", "RBG Spirits & Wine of Texas", "Ethan Jones", "Key Account Manager - Spec's", "EFJones@reyesholdings.com", 0],
+    ["TX", "RBG Spirits & Wine of Texas", "Rachelle Ray", "Brand Manager, Texas Spirits", "RFRay@reyesholdings.com", 1],
+    ["VA", "Martignetti", "Heather Brougham", "", "hbrougham@martignetti.com", 1],
+    ["VA", "Martignetti", "Kathryn Morgan", "", "kmorgan@martignetti.com", 1],
+    ["WV", "Martignetti", "Skye Mazezka", "Division Manager", "smazezka@martignetti.com", 1],
+    ["Intl", "Monarq", "Danielle Glazier", "", "danielleglazier@monarqgroup.com", 1],
+    ["Intl", "Monarq", "Geoffrey Markle", "", "geoffreymarkle@monarqgroup.com", 0],
+    ["Intl", "Monarq", "Nicole Williams", "International Marketing Director", "nicolewilliams@monarqgroup.com", 1],
+    ["Intl", "Monarq", "Raymond Kok", "", "raymondkok@monarqgroup.com", 0],
+    ["Intl", "Monarq", "Robert de Monchy", "", "robertdemonchy@monarqgroup.com", 0],
+    ["National", "Reyes Beverage Group (national team)", "Ryan Tate", "Head of Customer & Category Leadership", "rtate@reyesholdings.com", 0],
+    ["National", "Reyes Beverage Group (national team)", "Brian Berner", "VP, Small Format, Liquor, Club & Specialty Grocer", "bberner@reyesholdings.com", 0],
+    ["National", "Reyes Beverage Group (national team)", "Chris Little", "VP, Grocery & Mass", "clittle@reyesholdings.com", 0],
+    ["National", "Reyes Beverage Group (national team)", "Whitney Stevenson", "VP, On Premise", "wstevenson@reyesholdings.com", 0],
+    ["National", "Reyes Beverage Group (national team)", "Kris Williams", "Head of Customer & Category Operations", "kwilliams@reyesholdings.com", 0],
+    ["National", "Reyes Beverage Group (national team)", "Ryan Tellier", "Sr Director, Liquor Channel (Total Wine, ABC, BevMo)", "rtellier@reyesholdings.com", 0],
+    ["National", "Reyes Beverage Group (national team)", "Matt Trigger", "Director West, On Premise", "mtrigger@reyesholdings.com", 0],
+    ["National", "Reyes Beverage Group (national team)", "Michael Cramer", "Director East, On Premise", "mcramer@reyesholdings.com", 0],
+    ["National", "Reyes Beverage Group (national team)", "Conner Nice", "Sr Director, Specialty Grocer", "Cnice@reyesholdings.com", 0],
+    ["National", "Reyes Beverage Group (national team)", "Gavin White", "Sr Director, Convenience, Dollar & Military", "gwhite@reyesholdings.com", 0],
+    ["National", "Reyes Beverage Group (national team)", "Jessica Van Voorst", "Sr Director, Costco", "jvanvoorst@reyesholdings.com", 0],
+    ["National", "Reyes Beverage Group (national team)", "Johnny Whyte", "Sr Director, Kroger", "jwhyte@reyesholdings.com", 0],
+    ["National", "Reyes Beverage Group (national team)", "Hannah Tovstein", "Sr Director, Albertsons/Safeway", "htovstein@reyesholdings.com", 0],
+    ["National", "Reyes Beverage Group (national team)", "Andrew Davis", "Sr Director, Walmart/Sam's", "ADavis1@reyesholdings.com", 0],
+    ["National", "Reyes Beverage Group (national team)", "David Dean", "Sr Director, Publix, Winn-Dixie, Aldi", "ddean@reyesholdings.com", 0],
+    ["National", "Reyes Beverage Group (national team)", "Greg Iversen", "Sr Director, CA & HI Regionals", "giversen@reyesholdings.com", 0],
+    ["NV", "Breakthru Beverage Nevada", "Trevor Atkinson", "Broker – Las Vegas (Prestige Beverage)", "trevor@prestigebeveragelv.com", 1],
+    ["OH", "Heidelberg Distributing", "John Picard", "Broker – Ohio (Evo Beverage)", "jpicard@evobeverage.com", 1],
+    ["IL", "LibDib", "David Holt", "Portfolio Manager", "david.holt@libdib.com", 1],
+    ["WI", "LibDib", "David Holt", "Portfolio Manager", "david.holt@libdib.com", 1]
+  ],
+  // Team copy list: [name, title, email, copied by default (1/0), group]
+  teamList: [
+    ["Allie Mindermann", "Chief Operating Officer", "allie@tropicaldistillery.com", 1, "Tropical Distillery"],
+    ["Maurkice Pouncey", "Partner / Owner", "teampouncey@tropicaldistillery.com", 1, "Tropical Distillery"],
+    ["Mike Pouncey", "Partner", "mpouncey@tropicaldistillery.com", 1, "Tropical Distillery"],
+    ["Nicholas Arenas", "Account Manager", "nick@tropicaldistillery.com", 0, "Tropical Distillery"],
+    ["Liz Doran", "Control States & Strategic Accounts Specialist", "liz@tropicaldistillery.com", 0, "Tropical Distillery"],
+    ["Ron Wilson", "Market Manager, North Florida & Georgia", "ron@tropicaldistillery.com", 0, "Tropical Distillery"],
+    ["Danny Villarreal", "Market Manager, South Florida", "danny@tropicaldistillery.com", 0, "Tropical Distillery"],
+    ["Jason Ericson", "Operations / shipping", "jason@tropicaldistillery.com", 0, "Tropical Distillery"],
+    ["Michael Giro", "Sales team (South FL per 2027 plan)", "mike@tropicaldistillery.com", 0, "Tropical Distillery"],
+    ["Joe Wooten", "Sales team (South FL per 2027 plan)", "joe@tropicaldistillery.com", 0, "Tropical Distillery"],
+    ["Lyndsey Conrad", "National Accounts", "lc@doshombres.com", 0, "Tropical Distillery"],
+    ["Dana Moody", "Principal", "dana@danamichelleconsulting.com", 0, "Dana Michelle (national accounts agency)"],
+    ["Adam Robinson", "Director of National Accounts - East", "adam@danamichelleconsulting.com", 0, "Dana Michelle (national accounts agency)"],
+    ["Isabelle Jenkins", "Director (national accounts / RFPs)", "izzy@danamichelleconsulting.com", 0, "Dana Michelle (national accounts agency)"],
+    ["Marc Tiberia", "", "marc@danamichelleconsulting.com", 0, "Dana Michelle (national accounts agency)"],
+    ["Amanda Spelman", "", "amanda@danamichelleconsulting.com", 0, "Dana Michelle (national accounts agency)"]
   ]
 };
 const CONTROL = new Set(["AL","IA","ID","ME","MI","MS","MT","NC","NH","OR","PA","UT","VA","VT","WV","WY"]);
 const PACK = Object.fromEntries(CONFIG.skus);
 const DIST = CONFIG.distributors.map(([s,n,e])=>({label:s+" – "+n,state:s,emails:e}));
 const BOOK_KEY = "td-pm-book";
+const NAT = "National – Reyes Beverage Group (national team)";
 let MYBOOK = []; try { MYBOOK = JSON.parse(localStorage.getItem(BOOK_KEY)||"[]")||[]; } catch(e) {}
 const saveBook = () => { try { localStorage.setItem(BOOK_KEY, JSON.stringify(MYBOOK)); } catch(e) {} };
 // everyone known for a distributor label "ST – Name": config managers, distributor emails, and people added on this device
 function peopleFor(d){
   const out = [], seen = new Set();
-  const add = (name,title,email,mine) => { email=String(email||"").trim(); if(!email || seen.has(email.toLowerCase())) return; seen.add(email.toLowerCase()); out.push({name:name||email,title:title||"",email,mine:!!mine}); };
-  CONFIG.managers.forEach(([st,n,name,title,email])=>{ if(st+" – "+n===d) add(name,title,email); });
+  const add = (name,title,email,mine,pri) => { email=String(email||"").trim(); if(!email || seen.has(email.toLowerCase())) return; seen.add(email.toLowerCase()); out.push({name:name||email,title:title||"",email,mine:!!mine,pri:!!pri}); };
+  CONFIG.managers.forEach(([st,n,name,title,email,pri])=>{ if(st+" – "+n===d) add(name,title,email,false,pri); });
   const x = DIST.find(z=>z.label===d); if(x) String(x.emails||"").split(/[,;\s]+/).filter(Boolean).forEach(e=>add("",x.label.split(" – ")[1],e));
-  MYBOOK.forEach(m=>{ if(m.d===d) add(m.name,m.title,m.email,true); });
+  MYBOOK.forEach(m=>{ if(m.d===d) add(m.name,m.title,m.email,true,true); });
   return out;
 }
 const $ = id => document.getElementById(id);
@@ -436,9 +577,10 @@ ${rows.map((l,i)=>`<tr style="background:${i%2?"#ffffff":"#f6f8f9"}"><td style="
 
 
 function recipients(c){
-  const used = [...new Set(c.units.map(l=>l.dist).filter(d=>d && d!=="Other"))];
+  const used = [...new Set(c.units.map(l=>l.dist).filter(d=>d && d!=="Other"))].sort();
+  if(used.some(d=>/RBG|Reyes|Island Distributing/.test(d))) used.push(NAT);
   used.forEach(d=>{
-    if(!(d in S.rec)) S.rec[d] = {on:true, picked:peopleFor(d).map(p=>p.email)};   // everyone known is picked by default
+    if(!(d in S.rec)) S.rec[d] = {on:true, picked:peopleFor(d).filter(p=>p.pri).map(p=>p.email)};   // main contacts picked by default
     const r = S.rec[d]; if(!r.picked){ r.picked = String(r.emails||"").split(/[,;\s]+/).filter(Boolean); delete r.emails; }
   });
   Object.keys(S.rec).forEach(d=>{ if(!used.includes(d)) delete S.rec[d]; });
@@ -450,15 +592,25 @@ const validMail = e => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e);
 /* ---------- render ---------- */
 let recSig = "";
 let addingFor = null;
+function teamHtml(){
+  const on = splitMail(S.f.team).map(e=>e.toLowerCase());
+  const groups = [...new Set(CONFIG.teamList.map(t=>t[4]))];
+  const extra = splitMail(S.f.team).filter(e=>!CONFIG.teamList.some(t=>t[2].toLowerCase()===e.toLowerCase()));
+  $("teamPick").innerHTML = groups.map((g,gi)=>{ const list = CONFIG.teamList.filter(t=>t[4]===g); const n = list.filter(t=>on.includes(t[2].toLowerCase())).length;
+    const body = `<div class="pms">${list.map(([name,title,email])=>`<button type="button" class="pm" data-team="${esc(email)}" aria-pressed="${on.includes(email.toLowerCase())}"><span class="tick" aria-hidden="true"></span><span><b>${esc(name)}</b>${title?`<small>${esc(title)}</small>`:""}<small>${esc(email)}</small></span></button>`).join("")}</div>`;
+    return gi===0 ? body : `<details class="more"${n?" open":""}><summary>${esc(g)}${n?` · ${n} copied`:""}</summary>${body}</details>`; }).join("") + (extra.length?`<p class="sub" style="margin:8px 0 0">Also copied: ${esc(extra.join(", "))}</p>`:"");
+}
 function recHtml(used){
   used = used || Object.keys(S.rec);
   $("recList").innerHTML = used.length ? used.map(d=>{
     const r = S.rec[d], ppl = peopleFor(d), st = d.split(" – ")[0];
-    const chips = ppl.map(p=>`<button type="button" class="pm" data-pm="${esc(p.email)}" aria-pressed="${r.picked.includes(p.email)}"><span class="tick" aria-hidden="true"></span><span><b>${esc(p.name)}</b>${p.title?`<small>${esc(p.title)}</small>`:""}<small>${esc(p.email)}</small></span></button>`).join("");
+    const chip = p=>`<button type="button" class="pm" data-pm="${esc(p.email)}" aria-pressed="${r.picked.includes(p.email)}"><span class="tick" aria-hidden="true"></span><span><b>${esc(p.name)}</b>${p.title?`<small>${esc(p.title)}</small>`:""}<small>${esc(p.email)}</small></span></button>`;
+    const main = ppl.filter(p=>p.pri||r.picked.includes(p.email)), more = ppl.filter(p=>!main.includes(p));
+    const chips = main.map(chip).join("") + (more.length ? `<details class="more"${r.openMore?" open":""}><summary>${more.length} more contact${more.length>1?"s":""} at ${esc(d.split(" – ").slice(1).join(" – "))}</summary><div class="pms">${more.map(chip).join("")}</div></details>` : "");
     const form = addingFor===d ? `<div class="pmadd"><label class="f2"><span>Name</span><input data-nk="name" placeholder="First Last"></label><label class="f2"><span>Title</span><input data-nk="title" placeholder="Portfolio Manager"></label><label class="f3"><span>Email</span><input data-nk="email" type="email" placeholder="name@distributor.com"></label><div class="pmbtns"><button type="button" class="primary" data-act="saveNew">Add</button><button type="button" data-act="cancelNew">Cancel</button></div></div>` : "";
     return `<div class="recd${r.on?"":" off"}" data-rec="${esc(d)}">
-      <div class="rech"><label class="sendsw"><input type="checkbox" data-rk="on"${r.on?" checked":""}> Send</label><div class="recn"><span class="st">${esc(st)}</span>${esc(d.split(" – ").slice(1).join(" – "))}</div><div class="recc">${r.picked.length} selected</div></div>
-      ${r.on?`<div class="pms">${chips || `<p class="sub" style="margin:0">No portfolio managers saved for ${esc(st)} yet. Add one below.</p>`}</div>${form}${addingFor===d?"":`<button type="button" class="addpm" data-act="addNew">+ Add a portfolio manager</button>`}`:""}
+      <div class="rech"><label class="sendsw"><input type="checkbox" data-rk="on"${r.on?" checked":""}> Send</label><div class="recn"><span class="st">${esc(d===NAT?"US":st)}</span>${esc(d.split(" – ").slice(1).join(" – "))}</div><div class="recc">${r.picked.length} selected</div></div>
+      ${r.on?`<div class="pms">${chips || `<p class="sub" style="margin:0">${d===NAT?"Optional: copy Reyes' national team.":"No portfolio managers saved for "+esc(st)+" yet. Add one below."}</p>`}</div>${form}${addingFor===d?"":`<button type="button" class="addpm" data-act="addNew">+ Add a portfolio manager</button>`}`:""}
     </div>`;
   }).join("") : `<p class="sub">Distributors appear here once locations are added in step 3.</p>`;
   if(addingFor){ const i=$("recList").querySelector('.pmadd input'); if(i) i.focus(); }
@@ -483,7 +635,7 @@ function render(){
   if(!S.f.summary) miss.push(["s2","Program summary"]); if(!S.f.start) miss.push(["s2","Start date"]);
   if(!c.skus.length) miss.push(["s2","At least one SKU"]); else if(c.skus.some(s=>!num(s.bpw))) miss.push(["s2","Bottles a week per location for each SKU"]);
   if(!c.units.length) miss.push(["s3","Locations"]); if(need) miss.push(["s3",need+" location"+(need>1?"s":"")+" without a distributor"]);
-  const noMail = used.filter(d=>S.rec[d].on && !S.rec[d].picked.length); if(noMail.length) miss.push(["s6","Pick or add a portfolio manager for "+noMail.join(", ")]);
+  const noMail = used.filter(d=>d!==NAT && S.rec[d].on && !S.rec[d].picked.length); if(noMail.length) miss.push(["s6","Pick or add a portfolio manager for "+noMail.join(", ")]);
   const bad = [].concat(...used.map(d=>S.rec[d].picked), splitMail(S.f.team), splitMail(S.f.others)).filter(e=>!validMail(e)); if(bad.length) miss.push(["s6","Check these addresses: "+bad.join(", ")]);
   $("checks").innerHTML = miss.length ? `<div class="note warn">Still needed before sending:<ul>${miss.map(([s,m])=>`<li><a href="#${s}" style="color:inherit">${esc(m)}</a></li>`).join("")}</ul></div>` : `<div class="note ok">Everything's in. Ready to send.</div>`;
   $("sendBtn").disabled = !!miss.length;
@@ -496,7 +648,7 @@ function render(){
 }
 
 /* ---------- events ---------- */
-function bindFields(){ FIELDS.forEach(k=>{ const el=$(k); if(!el) return; el.value = S.f[k] ?? ""; el.oninput=()=>{ S.f[k]=el.value; render(); }; }); syncPick(); }
+function bindFields(){ FIELDS.forEach(k=>{ const el=$(k); if(!el) return; el.value = S.f[k] ?? ""; el.oninput=()=>{ S.f[k]=el.value; render(); }; }); syncPick(); teamHtml(); }
 function rowEvt(e){
   const it = e.target.closest("[data-t]"); if(!it) return; const t=it.dataset.t, i=+it.dataset.i, r=S[t][i];
   if(e.type==="click"){
@@ -511,6 +663,7 @@ function rowEvt(e){
   render();
 }
 ["skuList","locList","menuList","conList"].forEach(id=>{ ["input","change","click"].forEach(ev=>$(id).addEventListener(ev,rowEvt)); });
+$("teamPick").addEventListener("click",e=>{ const b=e.target.closest("[data-team]"); if(!b) return; const em=b.dataset.team, cur=splitMail(S.f.team); S.f.team = (cur.some(x=>x.toLowerCase()===em.toLowerCase()) ? cur.filter(x=>x.toLowerCase()!==em.toLowerCase()) : cur.concat(em)).join(", "); $("team").value=S.f.team; teamHtml(); render(); });
 $("recList").addEventListener("change",e=>{ const it=e.target.closest("[data-rec]"); if(!it || e.target.dataset.rk!=="on") return; S.rec[it.dataset.rec].on=e.target.checked; recHtml(); render(); });
 function saveNewPm(it){
   const d=it.dataset.rec, v=k=>(it.querySelector(`[data-nk="${k}"]`)||{}).value||"";
@@ -530,6 +683,7 @@ $("recList").addEventListener("click",e=>{
   else if(act==="cancelNew"){ addingFor=null; recHtml(); }
   else if(act==="saveNew") saveNewPm(it);
 });
+$("recList").addEventListener("toggle",e=>{ const it=e.target.closest&&e.target.closest("[data-rec]"); if(it && e.target.matches("details.more")) S.rec[it.dataset.rec].openMore=e.target.open; },true);
 $("recList").addEventListener("keydown",e=>{ if(e.key==="Enter" && e.target.dataset.nk){ e.preventDefault(); saveNewPm(e.target.closest("[data-rec]")); } if(e.key==="Escape" && addingFor){ addingFor=null; recHtml(); } });
 $("addSku").onclick=()=>{ S.skus.push(newSku()); skuHtml(); render(); };
 $("addMenu").onclick=()=>{ S.menu.push({drink:"",sku:"",pour:"",price:"",spec:""}); menuHtml(); render(); };
@@ -557,7 +711,7 @@ function importMatrix(rows, from){
   if(hi<0) map={name:0,concept:1,address:2,city:3,state:4,zip:5,dist:6,skus:7};
   S.locs = S.locs.filter(l=>l.name.trim());
   let added=0; const bad=new Set();
-  rows.slice(hi+1).forEach(r=>{ const g=k=>map[k]!=null?(r[map[k]]||""):""; const name=g("name"); if(!name) return;
+  rows.slice(hi+1).forEach(r=>{ const g=k=>map[k]!=null?(r[map[k]]||""):""; const name=g("name"); if(!name || /^(grand )?totals?$/i.test(name) || /^(grand )?totals?$/i.test(g("state"))) return;
     const state=stateCode(g("state")); if(state && !CODES.has(state)) bad.add(state);
     const flag = skuCols.filter(([,j])=>/^(x|y|yes|✓|✔|1|true|mandate|approved)$/i.test(r[j]||"")).map(([s])=>s);
     const ctl = /control/i.test(g("market")) || r.some(c=>/^control$/i.test(c));
@@ -575,7 +729,7 @@ async function readFile(file){
     if(!window.XLSX){ $("impMsg").innerHTML=`<div class="note bad">The Excel reader didn't load. Save the list as CSV, or use Paste from Excel.</div>`; return; }
     const wb = XLSX.read(await file.arrayBuffer(),{type:"array"});
     const sheets = wb.SheetNames.map(n=>({n, rows:XLSX.utils.sheet_to_json(wb.Sheets[n],{header:1,raw:false,defval:""})}));
-    const scored = sheets.map(x=>{ const d=detect(x.rows); return {...x, score: d.hi<0 ? -1 : Object.keys(d.map).length*1000 + x.rows.length - (/location|unit|store|list/i.test(x.n)?0:500)}; }).sort((a,b)=>b.score-a.score);
+    const scored = sheets.map(x=>{ const d=detect(x.rows); return {...x, score: d.hi<0 ? -1 : Object.keys(d.map).length*1000 + x.rows.length + (/location|unit|store|list|outlet|propert/i.test(x.n)?3000:0)}; }).sort((a,b)=>b.score-a.score);
     const best = scored[0].score>=0 ? scored[0] : sheets[0];
     importMatrix(best.rows, file.name+(wb.SheetNames.length>1?' (sheet "'+best.n+'")':""));
   }catch(e){ $("impMsg").innerHTML=`<div class="note bad">Couldn't read ${esc(file.name)}. Save it as CSV, or use Paste from Excel.</div>`; }
