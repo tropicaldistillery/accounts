@@ -144,6 +144,7 @@ button:disabled:hover{background:transparent;color:var(--navy)}
 .pmbtns{display:flex;gap:8px}
 .send .addpm{align-self:flex-start;border-style:dashed}
 .send details.more{margin-top:10px}
+.pmmsg{font-size:13px}
 .send details.more summary{cursor:pointer;color:#cdd6e4;font-size:14px;font-weight:600;padding:6px 0}
 .send details.more .pms{margin-top:8px}
 .send .lbl{display:block;font-size:14px;font-weight:600;color:#e6ecf5;margin-bottom:8px}
@@ -274,6 +275,7 @@ details summary{cursor:pointer;font-weight:700;font-size:13px;letter-spacing:.06
 /* ===== Settings: edit these, then publish ===== */
 const CONFIG = {
   flowUrl: "",   // Power Automate "When an HTTP request is received" URL. Blank = sending off.
+  contactsUrl: "",   // Power Automate contacts flow URL (shared SharePoint contact list). Blank = new contacts are saved on each rep's computer only.
   team: "teampouncey@tropicaldistillery.com, mpouncey@tropicaldistillery.com, allie@tropicaldistillery.com",
   // Tropical Distillery contacts for the dropdown in step 1
   people: [
@@ -399,12 +401,33 @@ const BOOK_KEY = "td-pm-book";
 const NAT = "National – Reyes Beverage Group (national team)";
 let MYBOOK = []; try { MYBOOK = JSON.parse(localStorage.getItem(BOOK_KEY)||"[]")||[]; } catch(e) {}
 const saveBook = () => { try { localStorage.setItem(BOOK_KEY, JSON.stringify(MYBOOK)); } catch(e) {} };
+// Shared contacts from the SharePoint list (via the contacts flow). Each: {state, distributor, name, title, email, default}
+const SHARED_KEY = "td-pm-shared";
+let SHARED = []; try { SHARED = JSON.parse(localStorage.getItem(SHARED_KEY)||"[]")||[]; } catch(e) {}
+async function callContacts(body){
+  const r = await fetch(CONFIG.contactsUrl,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
+  if(!r.ok) throw new Error("status "+r.status);
+  const t = await r.text(); return t ? JSON.parse(t) : null;
+}
+async function loadShared(){
+  if(!CONFIG.contactsUrl) return;
+  try{
+    const res = await callContacts({action:"list"});
+    const arr = Array.isArray(res) ? res : (res && (res.value||res.contacts)) || [];
+    SHARED = arr.map(x=>({state:String(x.state||x.State||"").trim(), distributor:String(x.distributor||x.Distributor||"").trim(), name:x.name||x.Title||x.Name||"", title:x.title||x.JobTitle||x.Role||"", email:String(x.email||x.Email||"").trim(), def:!(x.default===false||x.Default===false||x.default==="No"||x.Default==="No")})).filter(x=>x.email);
+    try{ localStorage.setItem(SHARED_KEY, JSON.stringify(SHARED)); }catch(e){}
+    // drop contacts this computer saved that are now on the shared list
+    MYBOOK = MYBOOK.filter(m=>!SHARED.some(x=>x.email.toLowerCase()===m.email.toLowerCase() && x.state+" – "+x.distributor===m.d)); saveBook();
+    recSig=""; render();
+  }catch(e){ /* keep the cached copy */ }
+}
 // everyone known for a distributor label "ST – Name": config managers, distributor emails, and people added on this device
 function peopleFor(d){
   const out = [], seen = new Set();
   const add = (name,title,email,mine,pri) => { email=String(email||"").trim(); if(!email || seen.has(email.toLowerCase())) return; seen.add(email.toLowerCase()); out.push({name:name||email,title:title||"",email,mine:!!mine,pri:!!pri}); };
   CONFIG.managers.forEach(([st,n,name,title,email,pri])=>{ if(st+" – "+n===d) add(name,title,email,false,pri); });
   const x = DIST.find(z=>z.label===d); if(x) String(x.emails||"").split(/[,;\s]+/).filter(Boolean).forEach(e=>add("",x.label.split(" – ")[1],e));
+  SHARED.forEach(x=>{ if(x.state+" – "+x.distributor===d) add(x.name,x.title,x.email,false,x.def); });
   MYBOOK.forEach(m=>{ if(m.d===d) add(m.name,m.title,m.email,true,true); });
   return out;
 }
@@ -623,14 +646,22 @@ function rowEvt(e){
 ["skuList","locList","menuList","conList"].forEach(id=>{ ["input","change","click"].forEach(ev=>$(id).addEventListener(ev,rowEvt)); });
 $("teamPick").addEventListener("click",e=>{ const b=e.target.closest("[data-team]"); if(!b) return; const em=b.dataset.team, cur=splitMail(S.f.team); S.f.team = (cur.some(x=>x.toLowerCase()===em.toLowerCase()) ? cur.filter(x=>x.toLowerCase()!==em.toLowerCase()) : cur.concat(em)).join(", "); $("team").value=S.f.team; teamHtml(); render(); });
 $("recList").addEventListener("change",e=>{ const it=e.target.closest("[data-rec]"); if(!it || e.target.dataset.rk!=="on") return; S.rec[it.dataset.rec].on=e.target.checked; recHtml(); render(); });
+function flash(d,msg,bad){ const it=[...document.querySelectorAll("#recList [data-rec]")].find(x=>x.dataset.rec===d); if(!it) return; let n=it.querySelector(".pmmsg"); if(!n){ n=document.createElement("div"); n.className="pmmsg"; it.appendChild(n); } n.textContent=msg; n.style.color=bad?"#ffb3b3":"#b8f0b0"; }
 function saveNewPm(it){
   const d=it.dataset.rec, v=k=>(it.querySelector(`[data-nk="${k}"]`)||{}).value||"";
   const email=v("email").trim(), name=v("name").trim(), title=v("title").trim();
   const box=it.querySelector('[data-nk="email"]');
   if(!validMail(email)){ box.setCustomValidity("Enter a valid email"); box.reportValidity(); box.oninput=()=>box.setCustomValidity(""); return; }
-  if(!peopleFor(d).some(p=>p.email.toLowerCase()===email.toLowerCase())){ MYBOOK.push({d,name,title,email,added:new Date().toISOString().slice(0,10)}); saveBook(); }
+  const isNew = !peopleFor(d).some(p=>p.email.toLowerCase()===email.toLowerCase());
+  if(isNew){ MYBOOK.push({d,name,title,email,added:new Date().toISOString().slice(0,10)}); saveBook(); }
   const r=S.rec[d]; if(!r.picked.includes(email)) r.picked.push(email);
   addingFor=null; recHtml(); render();
+  if(isNew && CONFIG.contactsUrl && d!==NAT){
+    const [state,...rest]=d.split(" – "), c={state, distributor:rest.join(" – "), name, title, email, addedBy:S.f.tdName||"", addedByEmail:S.f.tdEmail||""};
+    flash(d,"Saving for everyone…");
+    callContacts({action:"add", contact:c}).then(()=>{ SHARED.push({...c,def:true}); try{ localStorage.setItem(SHARED_KEY, JSON.stringify(SHARED)); }catch(e){} MYBOOK=MYBOOK.filter(m=>!(m.d===d && m.email.toLowerCase()===email.toLowerCase())); saveBook(); flash(d,"Saved for everyone. It will show up for the whole team."); })
+      .catch(()=>flash(d,"Couldn't reach the shared list, so this contact is saved on this computer only.",true));
+  } else if(isNew) flash(d,"Saved on this computer for next time.");
 }
 $("recList").addEventListener("click",e=>{
   const it=e.target.closest("[data-rec]"); if(!it) return; const d=it.dataset.rec, r=S.rec[d];
@@ -726,7 +757,7 @@ $("sendBtn").onclick=async()=>{
 };
 $("newDraft").onclick=()=>{ const b=$("newDraft"); if(!b.dataset.armed){ b.dataset.armed=1; b.textContent="Tap again to clear everything"; return; } try{localStorage.removeItem(KEY); sessionStorage.removeItem("td-win-menu");}catch(e){} location.reload(); };
 
-bindFields(); allHtml(); showMenu();
+bindFields(); allHtml(); showMenu(); loadShared();
 }
 </script>
 </body>
