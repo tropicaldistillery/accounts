@@ -86,6 +86,12 @@ button:disabled:hover{background:transparent;color:var(--navy)}
 .chip[aria-pressed=true]{background:var(--navy);border-color:var(--navy);color:#fff}
 .chip:hover{background:var(--skys);color:var(--navy)}
 .chip[aria-pressed=true]:hover{background:var(--deep);color:#fff}
+.item .full{flex:1 1 100%}
+.qty{display:flex;gap:8px}.qty input{flex:1 1 90px;min-width:0}.qty select{flex:1 1 150px;min-width:0}
+.fhint{font-size:13px;color:var(--muted)}
+.linkbtn{border:none;background:none;padding:0;min-height:0;color:var(--pink);font-weight:700;text-decoration:underline;font-size:13px;text-transform:none;letter-spacing:0;cursor:pointer}
+.skutot{font-size:14px;color:var(--navy);background:var(--skys);border-radius:10px;padding:8px 12px}
+.skutot:empty{display:none}
 .seg{display:inline-flex;border:1.5px solid var(--line2);border-radius:999px;overflow:hidden;flex:none}
 .seg button{border:none;border-radius:0;min-height:40px;padding:0 14px;font-size:12px}
 .seg button[aria-pressed=true]{background:var(--pink);color:#fff}
@@ -218,7 +224,7 @@ details summary{cursor:pointer;font-weight:700;font-size:13px;letter-spacing:.06
 <label><span>Marketing agency <i class="opt">(optional)</i></span><input id="agency"></label>
 </div>
 <h2 style="font-size:17px;margin-top:26px">SKUs on the program <span style="font-weight:600;color:var(--muted);text-transform:none;letter-spacing:0">(per location)</span> <b class="req">*</b></h2>
-<p class="sub" style="margin-bottom:12px">Pick each SKU, whether it's mandated or just approved, where it's placed, and how many bottles <b>each location</b> will use a week. Enter numbers for one location; the forecast multiplies them by the location count.</p>
+<p class="sub" style="margin-bottom:12px">Pick each SKU, whether it's mandated or just approved, where it's placed, and the expected volume. The form fills in sales <b>per location</b> from our standard rates, and multiplies it by the number of locations.</p>
 <div class="list" id="skuList"></div>
 <button type="button" class="add" id="addSku">+ Add SKU</button>
 </section>
@@ -462,7 +468,18 @@ const fmt = (n,d=0) => n.toLocaleString("en-US",{minimumFractionDigits:d,maximum
 const fdate = v => { if(!v) return ""; const [y,m,d]=v.split("-").map(Number); return new Date(y,m-1,d).toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"}); };
 const FIELDS = ["account","parent","concepts","acctType","channel","progType","incremental","start","end","firstOrders","golive","agency","summary","launches","training","activation","tdName","tdPhone","tdEmail","notes","team","others"];
 const PLACES = [["bb","Back bar"],["menu","Menu"],["feat","Feature"],["well","Well"],["shot","Shot"]];
-const newSku = () => ({sku:"",ma:"Mandate",bb:false,menu:false,feat:false,well:false,shot:false,bpw:"",open:"",note:""});
+const newSku = () => ({sku:"",ma:"Mandate",bb:false,menu:false,feat:false,well:false,shot:false,bpw:"",open:"1",note:"",lvl:"Medium",unit:"bw",manual:false});
+// Standard sales rates, bottles per week per location, by placement (the highest placement ticked wins)
+const RATES = {well:4, shot:4, feat:3, menu:1.5, bb:0.5};
+const LEVELS = {Low:0.5, Medium:1, High:2};
+const UNITS = [["bw","bottles / week"],["bm","bottles / month"],["cm","cases / month"]];
+const r2 = x => Math.round(x*100)/100;
+const packOf = r => PACK[r.sku]||6;
+const fromBw = (bw,unit,pack) => unit==="bm" ? bw*52/12 : unit==="cm" ? bw*52/12/pack : bw;
+const toBw = (v,unit,pack) => unit==="bm" ? v*12/52 : unit==="cm" ? v*pack*12/52 : v;
+const isManual = r => r.manual ?? (r.bpw!=="" && r.lvl===undefined);
+function suggestBw(r){ const base=Math.max(0,...PLACES.map(([k])=>r[k]?RATES[k]:0)); return base ? base*(LEVELS[r.lvl||"Medium"]||1) : null; }
+function applySuggest(r){ if(isManual(r)) return; const s=suggestBw(r); if(s!=null) r.bpw=String(r2(s)); }
 const newLoc = () => ({name:"",concept:"",address:"",city:"",state:"",zip:"",market:"",dist:"",skus:""});
 let S = {f:{team:CONFIG.team}, skus:[], locs:[], menu:[], cons:[], rec:{}};
 const KEY = "td-win-draft-v2";
@@ -486,14 +503,34 @@ $("tdPick").onchange = () => { const v=$("tdPick").value; if(v!=="" && v!=="othe
 
 /* ---------- lists ---------- */
 function skuHtml(){
-  $("skuList").innerHTML = S.skus.map((r,i)=>`<div class="item" data-t="skus" data-i="${i}">
+  $("skuList").innerHTML = S.skus.map((r,i)=>{ const unit=r.unit||"bw", bw=num(r.bpw), qty = r.bpw==="" ? "" : r2(fromBw(bw,unit,packOf(r)));
+    return `<div class="item sku" data-t="skus" data-i="${i}">
    <label class="f2"><span>SKU</span><select data-k="sku">${opts(skuNames,r.sku,"Choose SKU")}</select></label>
-   <div><label><span>Level</span></label><div class="seg">${["Mandate","Approved"].map(m=>`<button type="button" data-ma="${m}" aria-pressed="${r.ma===m}">${m}</button>`).join("")}</div></div>
-   <label class="f1"><span>Bottles / wk per location</span><input data-k="bpw" inputmode="decimal" value="${esc(r.bpw)}" placeholder="2"></label>
-   <label class="f1"><span>Opening cases per location</span><input data-k="open" inputmode="decimal" value="${esc(r.open)}" placeholder="1"></label>
-   <div class="chips">${PLACES.map(([k,t])=>`<button type="button" class="chip" data-p="${k}" aria-pressed="${!!r[k]}">${t}</button>`).join("")}</div>
+   <div><label><span>Mandate or approved</span></label><div class="seg">${["Mandate","Approved"].map(m=>`<button type="button" data-ma="${m}" aria-pressed="${r.ma===m}">${m}</button>`).join("")}</div></div>
+   <div class="full"><label><span>Where it's placed</span></label><div class="chips">${PLACES.map(([k,t])=>`<button type="button" class="chip" data-p="${k}" aria-pressed="${!!r[k]}">${t}</button>`).join("")}</div></div>
+   <div><label><span>Expected volume</span></label><div class="seg">${Object.keys(LEVELS).map(l=>`<button type="button" data-lvl="${l}" aria-pressed="${(r.lvl||"Medium")===l}">${l}</button>`).join("")}</div></div>
+   <label class="f2"><span>Sales per location</span><span class="qty"><input data-k="qty" inputmode="decimal" value="${qty}" placeholder="Tap a placement"><select data-k="unit" aria-label="Unit">${UNITS.map(([v,t])=>`<option value="${v}"${v===unit?" selected":""}>${t}</option>`).join("")}</select></span></label>
+   <label class="fn"><span>Opening cases</span><input data-k="open" inputmode="decimal" value="${esc(r.open)}" placeholder="1"></label>
+   <div class="full fhint" data-hint></div>
    <label class="f3"><span>Drink name / notes</span><input data-k="note" value="${esc(r.note)}" placeholder="e.g. Passionfruit Mai Tai"></label>
-   <button type="button" class="x" data-del title="Remove SKU" aria-label="Remove SKU">✕</button></div>`).join("");
+   <button type="button" class="x" data-del title="Remove SKU" aria-label="Remove SKU">✕</button>
+   <div class="full skutot" data-tot></div></div>`; }).join("");
+  skuLive();
+}
+function skuLive(c){
+  c = c || calc();
+  document.querySelectorAll("#skuList [data-t=skus]").forEach(it=>{ const r=S.skus[+it.dataset.i]; if(!r) return;
+    const sg=suggestBw(r), hint=it.querySelector("[data-hint]"), tot=it.querySelector("[data-tot]");
+    const lvl=r.lvl||"Medium", place=PLACES.filter(([k])=>r[k]).map(([,t])=>t).join(" + ");
+    const hv = sg==null ? "Tap where it's placed and the form suggests a number." :
+      isManual(r) && r2(num(r.bpw))!==r2(sg) ? `Suggested for ${esc(place)} · ${lvl}: <b>${r2(sg)} bottles/week</b>. <button type="button" class="linkbtn" data-sug>Use suggested</button>` :
+      `Suggested for ${esc(place)} · ${lvl}. Type your own number if you know better.`;
+    if(hint && hint.dataset.v!==hv){ hint.dataset.v=hv; hint.innerHTML=hv; }
+    const rows=c.rows.filter(x=>x.sku===r.sku), n=rows.reduce((a,x)=>a+x.n,0);
+    const tv = !r.sku ? "" : !n ? "Add locations in step 3 to see totals." : !num(r.bpw) ? `${n} location${n>1?"s":""}. Add sales per location to see the forecast.` :
+      `≈ <b>${fmt(rows.reduce((a,x)=>a+x.cpm,0),1)} cases/month</b> across ${n} location${n>1?"s":""} · opening order ${fmt(rows.reduce((a,x)=>a+x.open,0))} cases · 45-day minimum <b>${fmt(rows.reduce((a,x)=>a+x.min,0))} cases</b>`;
+    if(tot && tot.dataset.v!==tv){ tot.dataset.v=tv; tot.innerHTML=tv; }
+  });
 }
 let showAll = false;
 function locHtml(){
@@ -641,6 +678,7 @@ function recHtml(used){
 }
 function render(){
   const c = calc();
+  skuLive(c);
   const tot = c.rows.reduce((a,r)=>({cpm:a.cpm+r.cpm,min:a.min+r.min,yr:a.yr+r.yr,open:a.open+r.open}),{cpm:0,min:0,yr:0,open:0});
   // locations summary
   const st = Object.entries(c.states).sort();
@@ -678,11 +716,16 @@ function rowEvt(e){
   if(e.type==="click"){
     if(e.target.closest("[data-del]")){ S[t].splice(i,1); if(t==="skus"&&!S.skus.length) S.skus=[newSku()]; allHtml(); render(); return; }
     const ma=e.target.closest("[data-ma]"); if(ma){ r.ma=ma.dataset.ma; skuHtml(); render(); return; }
-    const p=e.target.closest("[data-p]"); if(p){ r[p.dataset.p]=!r[p.dataset.p]; p.setAttribute("aria-pressed",r[p.dataset.p]); render(); return; }
+    const p=e.target.closest("[data-p]"); if(p){ r[p.dataset.p]=!r[p.dataset.p]; if(t==="skus"){ applySuggest(r); skuHtml(); } else p.setAttribute("aria-pressed",r[p.dataset.p]); render(); return; }
+    const lv=e.target.closest("[data-lvl]"); if(lv){ r.lvl=lv.dataset.lvl; applySuggest(r); skuHtml(); render(); return; }
+    if(e.target.closest("[data-sug]")){ r.manual=false; applySuggest(r); skuHtml(); render(); return; }
     return;
   }
   const k = e.target.dataset.k; if(!k) return;
+  if(t==="skus" && k==="qty"){ const v=e.target.value.trim(); r.manual = v!==""; r.bpw = v==="" ? "" : String(r2(toBw(num(v),r.unit||"bw",packOf(r)))); if(v===""){ r.manual=false; applySuggest(r); } render(); return; }
+  if(t==="skus" && k==="unit"){ r.unit=e.target.value; skuHtml(); render(); return; }
   r[k] = e.target.value;
+  if(t==="skus" && k==="sku" && e.type==="change" && (r.unit||"bw")==="cm"){ skuHtml(); }
   if(t==="locs" && e.type==="change" && (k==="state"||k==="dist")){ if(k==="state"){ r.state=stateCode(r.state); r.market=CONTROL.has(r.state)?"Control":"Open"; const only=DIST.filter(d=>d.state===r.state); if(!r.dist && only.length===1) r.dist=only[0].label; } setTimeout(()=>{ const a=document.activeElement, ai=a&&a.closest&&a.closest("[data-t=locs]"), ak=a&&a.dataset&&a.dataset.k, pos=a&&a.selectionStart; locHtml(); if(ai&&ak){ const n=$("locList").querySelector(`[data-t=locs][data-i="${ai.dataset.i}"] [data-k="${ak}"]`); if(n){ n.focus(); try{ if(pos!=null) n.setSelectionRange(pos,pos); }catch(_){} } } render(); },0); }
   render();
 }
