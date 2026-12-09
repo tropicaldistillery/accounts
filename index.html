@@ -525,9 +525,11 @@ function calc(){
   return {skus,units,rows,states,months};
 }
 
-function emailHtml(c){
+function cleanStyles(html){ return html.replace(/style="([^"]*)"/g,(m,css)=>{ const map=new Map(); css.split(";").forEach(d=>{ const i=d.indexOf(":"); if(i<0) return; const k=d.slice(0,i).trim().toLowerCase(), v=d.slice(i+1).trim(); if(!k) return; map.delete(k); map.set(k,v); }); return 'style="'+[...map].map(([k,v])=>k+":"+v).join(";")+'"'; }); }
+function emailHtml(c){ return cleanStyles(emailHtml0(c)); }
+function emailHtml0(c){
   const f = S.f, T = "font-family:Arial,Helvetica,sans-serif;color:#14203a;";
-  const h = t => `<tr><td colspan="2" style="${T}background:#14203a;color:#fff;font-weight:bold;font-size:13px;letter-spacing:.08em;padding:8px 12px;border-left:4px solid #e84890">${t}</td></tr>`;
+  const h = t => `<tr><td colspan="2" bgcolor="#14203a" style="${T}background:#14203a;color:#ffffff;font-weight:bold;font-size:13px;letter-spacing:.08em;padding:8px 12px;border-left:4px solid #e84890"><span style="${T}color:#ffffff;font-size:13px;font-weight:bold;letter-spacing:.08em"><font color="#ffffff">${t}</font></span></td></tr>`;
   const kv = (k,v) => v ? `<tr><td style="${T}font-size:13px;color:#556078;padding:5px 12px;width:210px;vertical-align:top">${k}</td><td style="${T}font-size:14px;padding:5px 12px">${v}</td></tr>` : "";
   const tbl = (head, rows, right=[]) => `<tr><td colspan="2" style="padding:6px 12px"><table cellpadding="0" cellspacing="0" style="border-collapse:collapse;width:100%">${"<tr>"+head.map((x,i)=>`<th style="${T}font-size:12px;text-align:${right.includes(i)?"right":"left"};border-bottom:1px solid #c9d3d6;padding:5px 6px">${x}</th>`).join("")+"</tr>"}${rows.map(r=>"<tr>"+r.map((x,i)=>`<td style="${T}font-size:13px;text-align:${right.includes(i)?"right":"left"};border-bottom:1px solid #e3e8ea;padding:5px 6px">${x}</td>`).join("")+"</tr>").join("")}</table></td></tr>`;
   const X = b => b ? "✔" : "";
@@ -535,7 +537,7 @@ function emailHtml(c){
   const st = Object.entries(c.states).sort();
   const open = st.filter(([,v])=>!v.ctl), ctl = st.filter(([,v])=>v.ctl);
   return `<table cellpadding="0" cellspacing="0" style="border-collapse:collapse;width:100%;max-width:720px;background:#fff">
-  <tr><td colspan="2" style="${T}padding:16px 12px 6px"><div style="font-size:12px;color:#c92f74;font-weight:bold;letter-spacing:.1em">TROPICAL DISTILLERY · NATIONAL &amp; REGIONAL ACCOUNTS PROGRAM ANNOUNCEMENT</div><div style="font-size:24px;font-weight:bold;margin-top:4px">${esc(f.account||"Account name")}</div>${f.summary?`<div style="font-size:15px;margin-top:6px">${esc(f.summary)}</div>`:""}</td></tr>
+  <tr><td colspan="2" style="${T}padding:16px 12px 6px"><p style="margin:0;${T}"><span style="${T}font-size:12px;color:#c92f74;font-weight:bold;letter-spacing:.1em"><font color="#c92f74">TROPICAL DISTILLERY · NATIONAL &amp; REGIONAL ACCOUNTS PROGRAM ANNOUNCEMENT</font></span></p><p style="margin:4px 0 0;${T}"><span style="${T}font-size:24px;font-weight:bold;line-height:1.2">${esc(f.account||"Account name")}</span></p>${f.summary?`<p style="margin:6px 0 0;${T}"><span style="${T}font-size:15px">${esc(f.summary)}</span></p>`:""}</td></tr>
   ${h("PROGRAM OVERVIEW")}
   ${kv("Account",esc(f.account))}${kv("Parent company",esc(f.parent))}${kv("Concepts",esc(f.concepts))}${kv("Account type",esc(f.acctType))}${kv("Channel",esc(f.channel))}
   ${kv("Program type",esc(f.progType))}${kv("Incremental program",esc(f.incremental))}${kv("Number of units",c.units.length?fmt(c.units.length):"")}
@@ -543,7 +545,7 @@ function emailHtml(c){
   ${kv("First orders expected by",fdate(f.firstOrders))}${kv("Menu go-live",fdate(f.golive))}${kv("Staff training",esc(f.training))}${kv("Activation",esc(f.activation))}
   ${kv("Marketing agency",esc(f.agency))}${kv("Menu",MENU?"Attached: "+esc(MENU.name):"")}
   ${kv("Tropical Distillery contact",[esc(f.tdName),esc(f.tdPhone),f.tdEmail?`<a href="mailto:${esc(f.tdEmail)}">${esc(f.tdEmail)}</a>`:""].filter(Boolean).join(" · "))}
-  ${c.skus.length?h("PROGRAM DETAILS (PER LOCATION)")+tbl(["SKU","Mandate / approved","Placement","Bottles / week","Opening cases"],c.skus.map(s=>["<b>"+esc(s.sku)+"</b>"+(s.note?`<div style="font-size:12px;color:#556078">${esc(s.note)}</div>`:""),esc(s.ma),esc([s.bb&&"Back bar",s.menu&&"Menu",s.feat&&"Feature",s.well&&"Well",s.shot&&"Shot"].filter(Boolean).join(", ")||"–"),esc(s.bpw),esc(s.open)]),[3,4]):""}
+  ${c.skus.length?h("PROGRAM DETAILS (PER LOCATION)")+tbl(["SKU","Mandate / approved","Placement","Bottles / week","Opening cases"],c.skus.map(s=>["<b>"+esc(s.sku)+"</b>"+(s.note?`<br><span style="font-size:12px;color:#556078"><font color="#556078">${esc(s.note)}</font></span>`:""),esc(s.ma),esc([s.bb&&"Back bar",s.menu&&"Menu",s.feat&&"Feature",s.well&&"Well",s.shot&&"Shot"].filter(Boolean).join(", ")||"–"),esc(s.bpw),esc(s.open)]),[3,4]):""}
   ${S.menu.some(m=>m.drink)?h("MENU")+tbl(["Drink","SKU","Pour","Price","Spec"],S.menu.filter(m=>m.drink).map(m=>[esc(m.drink),esc(m.sku),m.pour?esc(m.pour)+" oz":"",m.price?"$"+fmt(num(m.price),2):"",esc(m.spec)]),[2,3]):""}
   ${st.length?h("UNITS BY STATE")+tbl(["Open states","Units","Control states","Units"],Array.from({length:Math.max(open.length,ctl.length)},(_,i)=>[open[i]?esc(open[i][0]):"",open[i]?open[i][1].n:"",ctl[i]?esc(ctl[i][0]):"",ctl[i]?ctl[i][1].n:""]),[1,3]):""}
   ${c.rows.length?h("FORECAST & MINIMUM INVENTORY (CASES)")+`<tr><td colspan="2" style="padding:4px 12px 10px">${Object.values(c.rows.reduce((a,r)=>{(a[r.d]=a[r.d]||{d:r.d,rows:[]}).rows.push(r); return a;},{})).map(g=>{
