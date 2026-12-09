@@ -795,7 +795,7 @@ $("sendBtn").onclick=async()=>{
   const to = [].concat(...m.used.filter(d=>S.rec[d].on).map(d=>S.rec[d].picked), splitMail(S.f.others));
   const body = {subject:m.subject, html:mailHtml(), to:[...new Set(to)], cc:splitMail(S.f.team), toText:[...new Set(to)].join(";"), ccText:splitMail(S.f.team).join(";"), replyTo:S.f.tdEmail||"", account:S.f.account, submittedBy:S.f.tdName, attachments: MENU ? [{Name:MENU.name, ContentBytes:MENU.b64}] : [], newManagers: MYBOOK, data:S};
   try{ const r = await fetch(CONFIG.flowUrl,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)}); if(!r.ok) throw new Error("status "+r.status);
-    msg.innerHTML=`<div class="note ok">Sent to ${body.to.length} distributor contact${body.to.length===1?"":"s"}, with ${body.cc.length} on the team copied. It's in your Outlook Sent folder.</div>`; }
+    msg.innerHTML=`<div class="note ok">Sent to ${body.to.length} distributor contact${body.to.length===1?"":"s"}, with ${body.cc.length} on the team copied.</div>`; }
   catch(e){ msg.innerHTML=`<div class="note bad">Outlook didn't take it (${esc(e.message)}). Nothing was sent. Use Copy email to send it yourself.</div>`; }
   btn.disabled=false; btn.textContent="Send announcement";
 };
