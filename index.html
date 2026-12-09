@@ -114,8 +114,9 @@ button:disabled:hover{background:transparent;color:var(--navy)}
 .overlay[hidden]{display:none}
 .sheet{background:#fff;border-radius:18px;max-width:760px;width:100%;box-shadow:0 24px 60px rgba(15,35,64,.3)}
 .sheet .top{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 18px;border-bottom:1px solid var(--line);font-size:14px;color:var(--muted)}
-.sheet .email{padding:8px;overflow-wrap:anywhere}
+.sheet .email{padding:8px;overflow-wrap:break-word}
 .sheet .email table{width:100%}
+@media(max-width:600px){.overlay{padding-left:6px;padding-right:6px}.sheet .email{padding:0}.sheet .top{padding:12px}}
 .send{background:var(--navy);color:var(--cream);border:none}
 .send h2{color:#fff}.send .sub{color:#cdd6e4}.send .num{background:var(--pink)}
 .send .note.warn{background:#2a2a3f;color:#ffd59a}
@@ -541,10 +542,22 @@ function emailHtml(c){
   ${kv("First orders expected by",fdate(f.firstOrders))}${kv("Menu go-live",fdate(f.golive))}${kv("Staff training",esc(f.training))}${kv("Activation",esc(f.activation))}
   ${kv("Marketing agency",esc(f.agency))}${kv("Menu",MENU?"Attached: "+esc(MENU.name):"")}
   ${kv("Tropical Distillery contact",[esc(f.tdName),esc(f.tdPhone),f.tdEmail?`<a href="mailto:${esc(f.tdEmail)}">${esc(f.tdEmail)}</a>`:""].filter(Boolean).join(" · "))}
-  ${c.skus.length?h("PROGRAM DETAILS (PER LOCATION)")+tbl(["SKU","M/A","Back bar","Menu","Feature","Well","Shot","Bottles / wk per location","Opening cases per location","Notes"],c.skus.map(s=>[esc(s.sku),esc(s.ma),X(s.bb),X(s.menu),X(s.feat),X(s.well),X(s.shot),esc(s.bpw),esc(s.open),esc(s.note)])):""}
+  ${c.skus.length?h("PROGRAM DETAILS (PER LOCATION)")+tbl(["SKU","Mandate / approved","Placement","Bottles / week","Opening cases"],c.skus.map(s=>["<b>"+esc(s.sku)+"</b>"+(s.note?`<div style="font-size:12px;color:#556078">${esc(s.note)}</div>`:""),esc(s.ma),esc([s.bb&&"Back bar",s.menu&&"Menu",s.feat&&"Feature",s.well&&"Well",s.shot&&"Shot"].filter(Boolean).join(", ")||"–"),esc(s.bpw),esc(s.open)]),[3,4]):""}
   ${S.menu.some(m=>m.drink)?h("MENU")+tbl(["Drink","SKU","Pour","Price","Spec"],S.menu.filter(m=>m.drink).map(m=>[esc(m.drink),esc(m.sku),m.pour?esc(m.pour)+" oz":"",m.price?"$"+fmt(num(m.price),2):"",esc(m.spec)]),[2,3]):""}
   ${st.length?h("UNITS BY STATE")+tbl(["Open states","Units","Control states","Units"],Array.from({length:Math.max(open.length,ctl.length)},(_,i)=>[open[i]?esc(open[i][0]):"",open[i]?open[i][1].n:"",ctl[i]?esc(ctl[i][0]):"",ctl[i]?ctl[i][1].n:""]),[1,3]):""}
-  ${c.rows.length?h("FORECAST & MINIMUM INVENTORY (CASES)")+tbl(["Distributor","Units","Cases / month","Opening order","45-day minimum by SKU"],Object.values(c.rows.reduce((a,r)=>{const x=a[r.d]=a[r.d]||{d:r.d,n:0,cpm:0,open:0,min:0,by:[]}; x.n=Math.max(x.n,r.n); x.cpm+=r.cpm; x.open+=r.open; x.min+=r.min; x.by.push(esc(r.sku)+" "+fmt(r.min)); return a;},{})).map(x=>[esc(x.d),x.n,fmt(x.cpm,1),fmt(x.open),"<b>"+fmt(x.min)+"</b><br><span style=\"color:#556078;font-size:12px\">"+x.by.join(" · ")+"</span>"]).concat([["<b>Total</b>","<b>"+c.units.length+"</b>","<b>"+fmt(tot.cpm,1)+"</b>","<b>"+fmt(c.rows.reduce((a,r)=>a+r.open,0))+"</b>","<b>"+fmt(tot.min)+"</b>"]]),[1,2,3,4]):""}
+  ${c.rows.length?h("FORECAST & MINIMUM INVENTORY (CASES)")+`<tr><td colspan="2" style="padding:4px 12px 10px">${Object.values(c.rows.reduce((a,r)=>{(a[r.d]=a[r.d]||{d:r.d,rows:[]}).rows.push(r); return a;},{})).map(g=>{
+    const st=g.d.includes(" – ")?g.d.split(" – ")[0]:"", nm=g.d.includes(" – ")?g.d.split(" – ").slice(1).join(" – "):g.d, nLoc=Math.max(...g.rows.map(r=>r.n));
+    const th=(x,r)=>`<th style="${T}font-size:11px;color:#556078;text-align:${r?"right":"left"};padding:5px 10px;letter-spacing:.06em">${x}</th>`;
+    const td=(x,r,extra="")=>`<td style="${T}font-size:13.5px;padding:6px 10px;text-align:${r?"right":"left"};${extra}">${x}</td>`;
+    const sum=k=>g.rows.reduce((a,r)=>a+r[k],0);
+    return `<table cellpadding="0" cellspacing="0" style="border-collapse:collapse;width:100%;margin-top:12px;border:1px solid #d5dde0">
+<tr><td colspan="5" style="${T}background:#eef3f6;padding:8px 10px;border-bottom:1px solid #d5dde0">${st?`<span style="display:inline-block;background:#14203a;color:#fff;font-weight:bold;font-size:12px;letter-spacing:.06em;padding:2px 7px;border-radius:4px">${esc(st)}</span>&nbsp; `:""}<b style="font-size:14px">${esc(nm)}</b><span style="font-size:13px;color:#556078">&nbsp;&middot;&nbsp;${nLoc} location${nLoc>1?"s":""}</span></td></tr>
+<tr>${th("SKU")}${th("LOCATIONS",1)}${th("OPENING ORDER",1)}${th("CASES / MONTH",1)}${th("45-DAY MINIMUM",1)}</tr>
+${g.rows.map((r,i)=>`<tr style="background:${i%2?"#ffffff":"#f6f8f9"}">${td(esc(r.sku))}${td(r.n,1)}${td(fmt(r.open),1)}${td(fmt(r.cpm,1),1)}${td("<b>"+fmt(r.min)+"</b>",1,"color:#c92f74")}</tr>`).join("")}
+${g.rows.length>1?`<tr style="border-top:1px solid #d5dde0">${td("<b>Total</b>")}${td("")}${td("<b>"+fmt(sum("open"))+"</b>",1)}${td("<b>"+fmt(sum("cpm"),1)+"</b>",1)}${td("<b>"+fmt(sum("min"))+"</b>",1,"color:#c92f74")}</tr>`:""}
+</table>`;}).join("")}
+<table cellpadding="0" cellspacing="0" style="border-collapse:collapse;width:100%;margin-top:12px;background:#14203a;color:#fff"><tr><td style="${T}color:#fff;padding:10px;font-size:13.5px"><b>All distributors</b> &middot; ${c.units.length} locations</td><td style="${T}color:#fff;padding:10px;font-size:13.5px;text-align:right">Opening <b>${fmt(c.rows.reduce((a,r)=>a+r.open,0))}</b> &nbsp;&middot;&nbsp; Per month <b>${fmt(tot.cpm,1)}</b> &nbsp;&middot;&nbsp; 45-day min <b>${fmt(tot.min)}</b></td></tr></table>
+</td></tr>`:""}
   ${c.units.length?h("LOCATIONS BY STATE")+`<tr><td colspan="2" style="padding:4px 12px 10px">${Object.entries(c.units.reduce((a,l)=>{const k=(l.state||"?").toUpperCase(); (a[k]=a[k]||[]).push(l); return a;},{})).sort(([a],[b])=>a.localeCompare(b)).map(([st,ls])=>{
     const ds=[...new Set(ls.map(l=>l.dist?l.dist.split(" – ").slice(1).join(" – "):"Distributor to be assigned"))];
     const rows=ls.slice().sort((a,b)=>(a.city||"").localeCompare(b.city||"")||a.name.localeCompare(b.name));
@@ -645,7 +658,7 @@ function rowEvt(e){
   }
   const k = e.target.dataset.k; if(!k) return;
   r[k] = e.target.value;
-  if(t==="locs" && e.type==="change" && (k==="state"||k==="dist")){ if(k==="state"){ r.state=stateCode(r.state); r.market=CONTROL.has(r.state)?"Control":"Open"; const only=DIST.filter(d=>d.state===r.state); if(!r.dist && only.length===1) r.dist=only[0].label; } locHtml(); }
+  if(t==="locs" && e.type==="change" && (k==="state"||k==="dist")){ if(k==="state"){ r.state=stateCode(r.state); r.market=CONTROL.has(r.state)?"Control":"Open"; const only=DIST.filter(d=>d.state===r.state); if(!r.dist && only.length===1) r.dist=only[0].label; } setTimeout(()=>{ const a=document.activeElement, ai=a&&a.closest&&a.closest("[data-t=locs]"), ak=a&&a.dataset&&a.dataset.k, pos=a&&a.selectionStart; locHtml(); if(ai&&ak){ const n=$("locList").querySelector(`[data-t=locs][data-i="${ai.dataset.i}"] [data-k="${ak}"]`); if(n){ n.focus(); try{ if(pos!=null) n.setSelectionRange(pos,pos); }catch(_){} } } render(); },0); }
   render();
 }
 ["skuList","locList","menuList","conList"].forEach(id=>{ ["input","change","click"].forEach(ev=>$(id).addEventListener(ev,rowEvt)); });
