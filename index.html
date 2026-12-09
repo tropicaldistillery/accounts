@@ -146,6 +146,20 @@ button:disabled:hover{background:transparent;color:var(--navy)}
 .send .addpm{align-self:flex-start;border-style:dashed}
 .send details.more{margin-top:10px}
 .pmmsg{font-size:13px}
+.histbtn{margin-top:14px;background:transparent;border:1.5px solid rgba(255,255,255,.5);color:#fff}
+.histbtn:hover{background:#fff;color:var(--navy)}
+.histlist{padding:16px 18px 20px;display:flex;flex-direction:column;gap:12px}
+.hcard{border:1px solid var(--line);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:8px}
+.hcard h3{margin:0;font-size:17px;color:var(--navy)}
+.hcard .meta{font-size:13.5px;color:var(--muted)}
+.hcard ul{margin:0;padding-left:18px;font-size:13.5px;color:var(--navy)}
+.hcard .row{display:flex;flex-wrap:wrap;gap:8px}
+.hcard button{min-height:38px;font-size:12.5px}
+.editbox{border:1.5px solid var(--pink);background:rgba(232,72,144,.12);border-radius:14px;padding:14px;margin-bottom:14px;color:#fff;display:flex;flex-direction:column;gap:10px}
+.editbox b{color:#fff}
+.editbox label{display:flex;gap:10px;align-items:flex-start;font-size:14.5px;color:#fff;cursor:pointer}
+.editbox input[type=radio]{width:18px;height:18px;min-height:0;margin-top:2px;accent-color:#e84890}
+.editbox small{display:block;color:#cdd6e4;font-size:12.5px}
 .send details.more summary{cursor:pointer;color:#cdd6e4;font-size:14px;font-weight:600;padding:6px 0}
 .send details.more .pms{margin-top:8px}
 .send .lbl{display:block;font-size:14px;font-weight:600;color:#e6ecf5;margin-bottom:8px}
@@ -166,6 +180,7 @@ details summary{cursor:pointer;font-weight:700;font-size:13px;letter-spacing:.06
 <li><a href="#s1"><span>1</span>Account</a></li><li><a href="#s2"><span>2</span>Program</a></li><li><a href="#s3"><span>3</span>Locations</a></li>
 <li><a href="#s4"><span>4</span>Menu</a></li><li><a href="#s5"><span>5</span>Forecast</a></li><li><a href="#s6"><span>6</span>Send</a></li>
 </ol>
+<button type="button" id="histBtn" class="histbtn">Sent announcements</button>
 </div></header>
 
 <main class="wrap">
@@ -253,6 +268,7 @@ details summary{cursor:pointer;font-weight:700;font-size:13px;letter-spacing:.06
 
 <section class="card send" id="s6">
 <div class="head"><div class="num">6</div><div><h2>Review & send</h2><p class="sub">Goes to each distributor below, with the team copied.</p></div></div>
+<div id="editBanner"></div>
 <div class="list" id="recList"></div>
 <div class="fields" style="margin-top:14px">
 <div class="wide"><span class="lbl">Team copied</span><input id="team" type="hidden"><div id="teamPick"></div></div>
@@ -269,6 +285,7 @@ details summary{cursor:pointer;font-weight:700;font-size:13px;letter-spacing:.06
 </section>
 </main>
 
+<div class="overlay" id="histOverlay" hidden><div class="sheet" role="dialog" aria-label="Sent announcements"><div class="top"><b style="color:var(--navy);font-size:16px">Sent announcements</b><button type="button" id="histClose">Close</button></div><div id="histList" class="histlist"></div></div></div>
 <div class="overlay" id="overlay" hidden><div class="sheet" role="dialog" aria-label="Email preview"><div class="top"><span id="subjBar"></span><button type="button" id="closeView">Close</button></div><div class="email" id="preview"></div></div></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
@@ -452,6 +469,11 @@ const KEY = "td-win-draft-v2";
 try { const d = JSON.parse(localStorage.getItem(KEY)||"null"); if(d && d.f) S = d; } catch(e) {}
 if(!S.skus.length) S.skus=[newSku()];
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e) {} };
+const HIST_KEY = "td-win-history";
+let HIST = []; try { HIST = JSON.parse(localStorage.getItem(HIST_KEY)||"[]")||[]; } catch(e) {}
+const saveHist = () => { try { localStorage.setItem(HIST_KEY, JSON.stringify(HIST)); } catch(e) {} };
+const histEntry = () => S.editOf ? HIST.find(h=>h.id===S.editOf) : null;
+const alreadySent = h => new Set((h?h.sends:[]).flatMap(x=>x.to).map(e=>e.toLowerCase()));
 const opts = (list, v, blank="") => `<option value="">${blank}</option>` + list.map(o=>`<option${o===v?" selected":""}>${esc(o)}</option>`).join("");
 const skuNames = CONFIG.skus.map(s=>s[0]);
 const distNames = DIST.map(d=>d.label).concat(["Other"]);
@@ -537,7 +559,7 @@ function emailHtml0(c){
   const st = Object.entries(c.states).sort();
   const open = st.filter(([,v])=>!v.ctl), ctl = st.filter(([,v])=>v.ctl);
   return `<table cellpadding="0" cellspacing="0" style="border-collapse:collapse;width:100%;max-width:720px;background:#fff">
-  <tr><td colspan="2" style="${T}padding:16px 12px 6px"><p style="margin:0;${T}"><span style="${T}font-size:12px;color:#c92f74;font-weight:bold;letter-spacing:.1em"><font color="#c92f74">TROPICAL DISTILLERY · NATIONAL &amp; REGIONAL ACCOUNTS PROGRAM ANNOUNCEMENT</font></span></p><p style="margin:4px 0 0;${T}"><span style="${T}font-size:24px;font-weight:bold;line-height:1.2">${esc(f.account||"Account name")}</span></p>${f.summary?`<p style="margin:6px 0 0;${T}"><span style="${T}font-size:15px">${esc(f.summary)}</span></p>`:""}</td></tr>
+  <tr><td colspan="2" style="${T}padding:16px 12px 6px"><p style="margin:0;${T}"><span style="${T}font-size:12px;color:#c92f74;font-weight:bold;letter-spacing:.1em"><font color="#c92f74">TROPICAL DISTILLERY · NATIONAL &amp; REGIONAL ACCOUNTS PROGRAM ${S.editOf && S.sendMode==="update" ? "UPDATE" : "ANNOUNCEMENT"}</font></span></p><p style="margin:4px 0 0;${T}"><span style="${T}font-size:24px;font-weight:bold;line-height:1.2">${esc(f.account||"Account name")}</span></p>${f.summary?`<p style="margin:6px 0 0;${T}"><span style="${T}font-size:15px">${esc(f.summary)}</span></p>`:""}</td></tr>
   ${h("PROGRAM OVERVIEW")}
   ${kv("Account",esc(f.account))}${kv("Parent company",esc(f.parent))}${kv("Concepts",esc(f.concepts))}${kv("Account type",esc(f.acctType))}${kv("Channel",esc(f.channel))}
   ${kv("Program type",esc(f.progType))}${kv("Incremental program",esc(f.incremental))}${kv("Number of units",c.units.length?fmt(c.units.length):"")}
@@ -762,7 +784,47 @@ $("viewBtn").onclick=()=>{ $("subjBar").textContent="Subject: "+window._mail.sub
 $("closeView").onclick=()=>{ $("overlay").hidden=true; $("viewBtn").focus(); };
 $("overlay").addEventListener("click",e=>{ if(e.target.id==="overlay") $("overlay").hidden=true; });
 document.addEventListener("keydown",e=>{ if(e.key==="Escape") $("overlay").hidden=true; });
-function recipientsNow(){ const m=window._mail; const to=[...new Set([].concat(...m.used.filter(d=>S.rec[d].on).map(d=>S.rec[d].picked), splitMail(S.f.others)))]; return {to, cc:splitMail(S.f.team), subject:m.subject}; }
+function recipientsNow(){
+  const m=window._mail; let to=[...new Set([].concat(...m.used.filter(d=>S.rec[d].on).map(d=>S.rec[d].picked), splitMail(S.f.others)))];
+  const h=histEntry(), mode = h ? (S.sendMode||"update") : "first";
+  if(mode==="new"){ const done=alreadySent(h); to = to.filter(e=>!done.has(e.toLowerCase())); return {to, cc:[], subject:m.subject, kind:"New recipients"}; }
+  if(mode==="update") return {to, cc:splitMail(S.f.team), subject:"Update: "+m.subject, kind:"Update"};
+  return {to, cc:splitMail(S.f.team), subject:m.subject, kind:"Original"};
+}
+function recordSend(plan, via){
+  let h=histEntry();
+  const snap=JSON.parse(JSON.stringify(S)); delete snap.editOf; delete snap.sendMode;
+  if(!h){ h={id:"a"+Date.now().toString(36), account:S.f.account||"Untitled", start:S.f.start||"", sends:[]}; HIST.unshift(h); S.editOf=h.id; S.sendMode="new"; }
+  h.account=S.f.account||h.account; h.start=S.f.start||h.start; h.data=snap; h.menuName=MENU?MENU.name:(h.menuName||"");
+  h.sends.push({at:new Date().toISOString(), kind:plan.kind, via, to:plan.to, cc:plan.cc, by:S.f.tdName||""});
+  saveHist(); save(); editBanner(); histCount();
+}
+function editBanner(){
+  const h=histEntry(), el=$("editBanner"); if(!el) return;
+  if(!h){ el.innerHTML=""; return; }
+  const first=h.sends[0], n=alreadySent(h).size, mode=S.sendMode||"update";
+  el.innerHTML=`<div class="editbox"><div><b>Editing a sent announcement:</b> ${esc(h.account)}, first sent ${first?fdate(first.at.slice(0,10)):""}, ${n} contact${n===1?"":"s"} so far.</div>
+  <label><input type="radio" name="sendMode" value="new"${mode==="new"?" checked":""}><span><b>Send only to new recipients</b><small>Just the people ticked below who haven't had it yet. The team isn't copied again.</small></span></label>
+  <label><input type="radio" name="sendMode" value="update"${mode==="update"?" checked":""}><span><b>Send an update to everyone</b><small>Everyone ticked, with "Update:" in the subject and the team copied.</small></span></label>
+  <div><button type="button" id="stopEdit">Start a new announcement instead</button></div></div>`;
+  el.querySelectorAll("input[name=sendMode]").forEach(r=>r.onchange=()=>{ S.sendMode=r.value; save(); render(); });
+  $("stopEdit").onclick=()=>{ const b=$("stopEdit"); if(!b.dataset.armed){ b.dataset.armed=1; b.textContent="Tap again to clear the form"; return; } try{localStorage.removeItem(KEY); sessionStorage.removeItem("td-win-menu");}catch(e){} location.reload(); };
+}
+function histCount(){ const b=$("histBtn"); if(b) b.textContent = "Sent announcements" + (HIST.length?` (${HIST.length})`:""); }
+function histHtml(){
+  $("histList").innerHTML = HIST.length ? `<p class="sub" style="margin:0">Announcements sent from this browser. Open one to fix something and send an update, or to send it to people you missed.</p>` + HIST.map(h=>{
+    const ppl=alreadySent(h).size;
+    return `<div class="hcard" data-h="${esc(h.id)}"><h3>${esc(h.account)}</h3>
+    <div class="meta">${h.start?"Starts "+fdate(h.start)+" · ":""}${ppl} contact${ppl===1?"":"s"} so far${h.menuName?" · menu: "+esc(h.menuName):""}</div>
+    <ul>${h.sends.map(x=>`<li>${fdate(x.at.slice(0,10))}: ${esc(x.kind)} to ${x.to.length} contact${x.to.length===1?"":"s"}${x.cc.length?`, ${x.cc.length} copied`:""}${x.via==="Outlook"?" (opened in Outlook)":""}${x.by?" · by "+esc(x.by):""}</li>`).join("")}</ul>
+    <div class="row"><button type="button" class="primary" data-hact="add">Add recipients</button><button type="button" data-hact="edit">Edit &amp; send update</button><button type="button" data-hact="view">See the email</button><button type="button" data-hact="del">Remove from list</button></div></div>`; }).join("")
+    : `<p class="sub" style="margin:0">Nothing sent from this browser yet. Announcements show up here after you send them.</p>`;
+}
+function loadEntry(h, mode){
+  S = JSON.parse(JSON.stringify(h.data)); S.editOf=h.id; S.sendMode=mode; save();
+  try{ sessionStorage.removeItem("td-win-menu"); }catch(e){}
+  location.hash = "s6"; location.reload();
+}
 async function copyHtml(){
   const h=mailHtml();
   const box=document.createElement("div"); box.style.cssText="position:fixed;left:-10000px;top:0;width:720px;background:#fff;color:#14203a"; box.innerHTML=h; document.body.appendChild(box);
@@ -774,12 +836,15 @@ async function copyHtml(){
   try{ await navigator.clipboard.write([new ClipboardItem({"text/html":new Blob([h],{type:"text/html"}),"text/plain":new Blob([tmp.innerText],{type:"text/plain"})})]); return true; }catch(e){ return false; }
 }
 async function openOutlook(web){
-  const r=recipientsNow(), ok=await copyHtml(), msg=$("sendMsg");
+  const r=recipientsNow(), msg=$("sendMsg");
+  if(!r.to.length){ msg.innerHTML=`<div class="note warn">${r.kind==="New recipients"?"Everyone ticked has already received this. Tick or add new people first.":"No one is ticked to receive it."}</div>`; return; }
+  const ok=await copyHtml();
   const q=(k,v)=>k+"="+encodeURIComponent(v);
-  const url = web ? "https://outlook.office.com/mail/deeplink/compose?"+[q("to",r.to.join(",")),q("cc",r.cc.join(",")),q("subject",r.subject)].join("&")
-                  : "mailto:"+r.to.map(encodeURIComponent).join(",")+"?"+[q("cc",r.cc.join(",")),q("subject",r.subject)].join("&");
+  const url = web ? "https://outlook.office.com/mail/deeplink/compose?"+[q("bcc",r.to.join(",")),q("to",S.f.tdEmail||""),q("cc",r.cc.join(",")),q("subject",r.subject)].join("&")
+                  : "mailto:"+encodeURIComponent(S.f.tdEmail||"")+"?"+[q("bcc",r.to.join(",")),q("cc",r.cc.join(",")),q("subject",r.subject)].join("&");
   msg.innerHTML = ok ? `<div class="note ok"><b>Announcement copied.</b> In the new email, click in the message body and paste (Ctrl+V on Windows, ⌘V on Mac).${MENU?` Then attach the menu: <b>${esc(MENU.name)}</b>.`:""} Check the recipients and click Send.</div>`
                      : `<div class="note warn">Your browser blocked copying. Click <b>Copy email</b> first, then paste into the new email.</div>`;
+  if(r.to.length) recordSend(r,"Outlook");
   if(web) window.open(url,"_blank","noopener"); else window.location.href=url;
 }
 $("outlookBtn").onclick=()=>openOutlook(false);
@@ -789,16 +854,29 @@ $("copyBtn").onclick=async()=>{ const ok=await copyHtml(); $("copyBtn").textCont
 $("sendBtn").onclick=async()=>{
   const m = window._mail, msg = $("sendMsg"), btn=$("sendBtn");
   if(!CONFIG.flowUrl){ msg.innerHTML=`<div class="note bad">Sending from the site isn't switched on yet. Use Open in Outlook for now.</div>`; return; }
-  const n = m.used.filter(d=>S.rec[d].on).length;
-  if(!btn.dataset.armed){ btn.dataset.armed=1; btn.textContent=`Tap again to send to ${n} distributor${n===1?"":"s"} + team`; return; }
+  const plan = recipientsNow();
+  if(!plan.to.length){ msg.innerHTML=`<div class="note warn">${plan.kind==="New recipients"?"Everyone ticked has already received this. Tick or add new people first.":"No one is ticked to receive it."}</div>`; return; }
+  if(!btn.dataset.armed){ btn.dataset.armed=1; btn.textContent= plan.kind==="New recipients" ? `Tap again to send to ${plan.to.length} new contact${plan.to.length===1?"":"s"}` : plan.kind==="Update" ? `Tap again to send the update to ${plan.to.length} contact${plan.to.length===1?"":"s"} + team` : `Tap again to send to ${plan.to.length} contact${plan.to.length===1?"":"s"} + team`; return; }
   delete btn.dataset.armed; btn.disabled=true; btn.textContent="Sending…";
-  const to = [].concat(...m.used.filter(d=>S.rec[d].on).map(d=>S.rec[d].picked), splitMail(S.f.others));
-  const body = {subject:m.subject, html:mailHtml(), to:[...new Set(to)], cc:splitMail(S.f.team), toText:[...new Set(to)].join(";"), ccText:splitMail(S.f.team).join(";"), replyTo:S.f.tdEmail||"", account:S.f.account, submittedBy:S.f.tdName, attachments: MENU ? [{Name:MENU.name, ContentBytes:MENU.b64}] : [], newManagers: MYBOOK, data:S};
+  const body = {subject:plan.subject, html:mailHtml(), to:plan.to, cc:plan.cc, toText:plan.to.join(";"), ccText:plan.cc.join(";"), kind:plan.kind, replyTo:S.f.tdEmail||"", account:S.f.account, submittedBy:S.f.tdName, attachments: MENU ? [{Name:MENU.name, ContentBytes:MENU.b64}] : [], newManagers: MYBOOK, data:S};
   try{ const r = await fetch(CONFIG.flowUrl,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)}); if(!r.ok) throw new Error("status "+r.status);
-    msg.innerHTML=`<div class="note ok">Sent to ${body.to.length} distributor contact${body.to.length===1?"":"s"}, with ${body.cc.length} on the team copied.</div>`; }
+    recordSend(plan,"Send");
+    msg.innerHTML=`<div class="note ok">Sent to ${body.to.length} contact${body.to.length===1?"":"s"}${body.cc.length?`, with ${body.cc.length} on the team copied`:""}. To send it to more people later, tick them and send again, or open it from <b>Sent announcements</b> at the top.</div>`; }
   catch(e){ msg.innerHTML=`<div class="note bad">Outlook didn't take it (${esc(e.message)}). Nothing was sent. Use Copy email to send it yourself.</div>`; }
   btn.disabled=false; btn.textContent="Send announcement";
 };
+$("histBtn").onclick=()=>{ histHtml(); $("histOverlay").hidden=false; $("histClose").focus(); };
+$("histClose").onclick=()=>{ $("histOverlay").hidden=true; };
+$("histOverlay").addEventListener("click",e=>{ if(e.target.id==="histOverlay"){ $("histOverlay").hidden=true; return; }
+  const b=e.target.closest("[data-hact]"); if(!b) return; const h=HIST.find(x=>x.id===b.closest("[data-h]").dataset.h); if(!h) return;
+  const a=b.dataset.hact;
+  if(a==="add") loadEntry(h,"new");
+  else if(a==="edit") loadEntry(h,"update");
+  else if(a==="view"){ const keep=S; S=JSON.parse(JSON.stringify(h.data)); const c=calc(); window._mail={...window._mail, c}; $("subjBar").textContent=h.account; $("preview").innerHTML=emailHtml(c); S=keep; render(); $("histOverlay").hidden=true; $("overlay").hidden=false; }
+  else if(a==="del"){ if(!b.dataset.armed){ b.dataset.armed=1; b.textContent="Tap again to remove"; return; } HIST=HIST.filter(x=>x!==h); if(S.editOf===h.id){ delete S.editOf; delete S.sendMode; save(); } saveHist(); histHtml(); histCount(); editBanner(); render(); }
+});
+document.addEventListener("keydown",e=>{ if(e.key==="Escape" && !$("histOverlay").hidden) $("histOverlay").hidden=true; });
+histCount(); editBanner();
 $("newDraft").onclick=()=>{ const b=$("newDraft"); if(!b.dataset.armed){ b.dataset.armed=1; b.textContent="Tap again to clear everything"; return; } try{localStorage.removeItem(KEY); sessionStorage.removeItem("td-win-menu");}catch(e){} location.reload(); };
 
 bindFields(); allHtml(); showMenu(); loadShared();
