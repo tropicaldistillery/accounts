@@ -259,7 +259,8 @@ details summary{cursor:pointer;font-weight:700;font-size:13px;letter-spacing:.06
 <label class="wide"><span>Anyone else <i class="opt" style="color:#9fb0c8">(optional)</i></span><input id="others" placeholder="name@example.com"></label>
 </div>
 <div id="checks"></div>
-<div class="row" style="margin-top:16px"><button type="button" class="primary big" id="sendBtn">Send announcement</button><button type="button" id="viewBtn">See the email</button><button type="button" id="copyBtn">Copy email</button></div>
+<div class="row" style="margin-top:16px"><button type="button" class="primary big" id="sendBtn">Send announcement</button><button type="button" id="outlookBtn">Open in Outlook</button><button type="button" id="viewBtn">See the email</button><button type="button" id="copyBtn">Copy email</button></div>
+<p class="sub" id="webLinkRow" style="margin:10px 0 0;font-size:13.5px">Use Outlook in a browser? <a href="#" id="outlookWeb" style="color:#ffc0dc">Open in Outlook on the web</a> instead.</p>
 <div id="sendMsg"></div>
 <details><summary>Drafts</summary>
 <p class="sub" style="margin-top:8px">Your work saves in this browser as you go.</p>
@@ -637,7 +638,7 @@ function render(){
   const noMail = used.filter(d=>d!==NAT && S.rec[d].on && !S.rec[d].picked.length); if(noMail.length) miss.push(["s6","Pick or add a portfolio manager for "+noMail.join(", ")]);
   const bad = [].concat(...used.map(d=>S.rec[d].picked), splitMail(S.f.team), splitMail(S.f.others)).filter(e=>!validMail(e)); if(bad.length) miss.push(["s6","Check these addresses: "+bad.join(", ")]);
   $("checks").innerHTML = miss.length ? `<div class="note warn">Still needed before sending:<ul>${miss.map(([s,m])=>`<li><a href="#${s}" style="color:inherit">${esc(m)}</a></li>`).join("")}</ul></div>` : `<div class="note ok">Everything's in. Ready to send.</div>`;
-  $("sendBtn").disabled = !!miss.length;
+  $("sendBtn").disabled = !!miss.length; $("outlookBtn").disabled = !!miss.length; $("outlookWeb").style.pointerEvents = miss.length ? "none" : ""; $("outlookWeb").style.opacity = miss.length ? ".5" : "";
   // step rail
   const done = {s1:!!(S.f.account&&S.f.tdEmail), s2:!!(S.f.summary&&S.f.start&&c.skus.length&&!c.skus.some(s=>!num(s.bpw))), s3:c.units.length>0&&!need, s4:!!MENU||S.menu.some(m=>m.drink), s5:c.rows.length>0, s6:false};
   document.querySelectorAll("#steps a").forEach(a=>{ const k=a.getAttribute("href").slice(1); a.classList.toggle("done",!!done[k]); const sec=$(k); if(sec) sec.classList.toggle("done",!!done[k]); });
@@ -759,10 +760,24 @@ $("viewBtn").onclick=()=>{ $("subjBar").textContent="Subject: "+window._mail.sub
 $("closeView").onclick=()=>{ $("overlay").hidden=true; $("viewBtn").focus(); };
 $("overlay").addEventListener("click",e=>{ if(e.target.id==="overlay") $("overlay").hidden=true; });
 document.addEventListener("keydown",e=>{ if(e.key==="Escape") $("overlay").hidden=true; });
+function recipientsNow(){ const m=window._mail; const to=[...new Set([].concat(...m.used.filter(d=>S.rec[d].on).map(d=>S.rec[d].picked), splitMail(S.f.others)))]; return {to, cc:splitMail(S.f.team), subject:m.subject}; }
+async function copyHtml(){ const h=mailHtml(); const tmp=document.createElement("div"); tmp.innerHTML=h; try{ await navigator.clipboard.write([new ClipboardItem({"text/html":new Blob([h],{type:"text/html"}),"text/plain":new Blob([tmp.innerText],{type:"text/plain"})})]); return true; }catch(e){ return false; } }
+async function openOutlook(web){
+  const r=recipientsNow(), ok=await copyHtml(), msg=$("sendMsg");
+  const q=(k,v)=>k+"="+encodeURIComponent(v);
+  const url = web ? "https://outlook.office.com/mail/deeplink/compose?"+[q("to",r.to.join(",")),q("cc",r.cc.join(",")),q("subject",r.subject)].join("&")
+                  : "mailto:"+r.to.map(encodeURIComponent).join(",")+"?"+[q("cc",r.cc.join(",")),q("subject",r.subject)].join("&");
+  msg.innerHTML = ok ? `<div class="note ok"><b>Announcement copied.</b> In the new email, click in the message body and paste (Ctrl+V on Windows, ⌘V on Mac).${MENU?` Then attach the menu: <b>${esc(MENU.name)}</b>.`:""} Check the recipients and click Send.</div>`
+                     : `<div class="note warn">Your browser blocked copying. Click <b>Copy email</b> first, then paste into the new email.</div>`;
+  if(web) window.open(url,"_blank","noopener"); else window.location.href=url;
+}
+$("outlookBtn").onclick=()=>openOutlook(false);
+$("outlookWeb").onclick=e=>{ e.preventDefault(); openOutlook(true); };
+if(!CONFIG.flowUrl){ $("sendBtn").hidden=true; $("outlookBtn").classList.add("primary","big"); }
 $("copyBtn").onclick=async()=>{ const h=mailHtml(); const tmp=document.createElement("div"); tmp.innerHTML=h; try{ await navigator.clipboard.write([new ClipboardItem({"text/html":new Blob([h],{type:"text/html"}),"text/plain":new Blob([tmp.innerText],{type:"text/plain"})})]); $("copyBtn").textContent="Copied – paste into Outlook"; }catch(e){ $("copyBtn").textContent="Copy not allowed here"; } };
 $("sendBtn").onclick=async()=>{
   const m = window._mail, msg = $("sendMsg"), btn=$("sendBtn");
-  if(!CONFIG.flowUrl){ msg.innerHTML=`<div class="note bad">Sending isn't switched on yet. Use Copy email and send it from Outlook for now.</div>`; return; }
+  if(!CONFIG.flowUrl){ msg.innerHTML=`<div class="note bad">Sending from the site isn't switched on yet. Use Open in Outlook for now.</div>`; return; }
   const n = m.used.filter(d=>S.rec[d].on).length;
   if(!btn.dataset.armed){ btn.dataset.armed=1; btn.textContent=`Tap again to send to ${n} distributor${n===1?"":"s"} + team`; return; }
   delete btn.dataset.armed; btn.disabled=true; btn.textContent="Sending…";
