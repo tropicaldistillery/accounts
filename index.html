@@ -529,7 +529,7 @@ function cleanStyles(html){ return html.replace(/style="([^"]*)"/g,(m,css)=>{ co
 function emailHtml(c){ return cleanStyles(emailHtml0(c)); }
 function emailHtml0(c){
   const f = S.f, T = "font-family:Arial,Helvetica,sans-serif;color:#14203a;";
-  const h = t => `<tr><td colspan="2" bgcolor="#14203a" style="${T}background:#14203a;color:#ffffff;font-weight:bold;font-size:13px;letter-spacing:.08em;padding:8px 12px;border-left:4px solid #e84890"><span style="${T}color:#ffffff;font-size:13px;font-weight:bold;letter-spacing:.08em"><font color="#ffffff">${t}</font></span></td></tr>`;
+  const h = t => `<tr><td colspan="2" style="padding:14px 0 0"></td></tr><tr><td colspan="2" bgcolor="#fdeef5" style="${T}background:#fdeef5;font-weight:bold;font-size:13px;letter-spacing:.08em;padding:8px 12px;border-left:4px solid #e84890;border-bottom:1px solid #f3c6da"><b>${t}</b></td></tr>`;
   const kv = (k,v) => v ? `<tr><td style="${T}font-size:13px;color:#556078;padding:5px 12px;width:210px;vertical-align:top">${k}</td><td style="${T}font-size:14px;padding:5px 12px">${v}</td></tr>` : "";
   const tbl = (head, rows, right=[]) => `<tr><td colspan="2" style="padding:6px 12px"><table cellpadding="0" cellspacing="0" style="border-collapse:collapse;width:100%">${"<tr>"+head.map((x,i)=>`<th style="${T}font-size:12px;text-align:${right.includes(i)?"right":"left"};border-bottom:1px solid #c9d3d6;padding:5px 6px">${x}</th>`).join("")+"</tr>"}${rows.map(r=>"<tr>"+r.map((x,i)=>`<td style="${T}font-size:13px;text-align:${right.includes(i)?"right":"left"};border-bottom:1px solid #e3e8ea;padding:5px 6px">${x}</td>`).join("")+"</tr>").join("")}</table></td></tr>`;
   const X = b => b ? "✔" : "";
@@ -763,7 +763,16 @@ $("closeView").onclick=()=>{ $("overlay").hidden=true; $("viewBtn").focus(); };
 $("overlay").addEventListener("click",e=>{ if(e.target.id==="overlay") $("overlay").hidden=true; });
 document.addEventListener("keydown",e=>{ if(e.key==="Escape") $("overlay").hidden=true; });
 function recipientsNow(){ const m=window._mail; const to=[...new Set([].concat(...m.used.filter(d=>S.rec[d].on).map(d=>S.rec[d].picked), splitMail(S.f.others)))]; return {to, cc:splitMail(S.f.team), subject:m.subject}; }
-async function copyHtml(){ const h=mailHtml(); const tmp=document.createElement("div"); tmp.innerHTML=h; try{ await navigator.clipboard.write([new ClipboardItem({"text/html":new Blob([h],{type:"text/html"}),"text/plain":new Blob([tmp.innerText],{type:"text/plain"})})]); return true; }catch(e){ return false; } }
+async function copyHtml(){
+  const h=mailHtml();
+  const box=document.createElement("div"); box.style.cssText="position:fixed;left:-10000px;top:0;width:720px;background:#fff;color:#14203a"; box.innerHTML=h; document.body.appendChild(box);
+  let ok=false;
+  try{ const sel=window.getSelection(), r=document.createRange(); r.selectNodeContents(box); sel.removeAllRanges(); sel.addRange(r); ok=document.execCommand("copy"); sel.removeAllRanges(); }catch(e){}
+  box.remove();
+  if(ok) return true;
+  const tmp=document.createElement("div"); tmp.innerHTML=h;
+  try{ await navigator.clipboard.write([new ClipboardItem({"text/html":new Blob([h],{type:"text/html"}),"text/plain":new Blob([tmp.innerText],{type:"text/plain"})})]); return true; }catch(e){ return false; }
+}
 async function openOutlook(web){
   const r=recipientsNow(), ok=await copyHtml(), msg=$("sendMsg");
   const q=(k,v)=>k+"="+encodeURIComponent(v);
@@ -776,7 +785,7 @@ async function openOutlook(web){
 $("outlookBtn").onclick=()=>openOutlook(false);
 $("outlookWeb").onclick=e=>{ e.preventDefault(); openOutlook(true); };
 if(!CONFIG.flowUrl){ $("sendBtn").hidden=true; $("outlookBtn").classList.add("primary","big"); }
-$("copyBtn").onclick=async()=>{ const h=mailHtml(); const tmp=document.createElement("div"); tmp.innerHTML=h; try{ await navigator.clipboard.write([new ClipboardItem({"text/html":new Blob([h],{type:"text/html"}),"text/plain":new Blob([tmp.innerText],{type:"text/plain"})})]); $("copyBtn").textContent="Copied – paste into Outlook"; }catch(e){ $("copyBtn").textContent="Copy not allowed here"; } };
+$("copyBtn").onclick=async()=>{ const ok=await copyHtml(); $("copyBtn").textContent= ok ? "Copied – paste into Outlook" : "Copy not allowed here"; }; const _oldCopy=async()=>{ const h=mailHtml(); const tmp=document.createElement("div"); tmp.innerHTML=h; try{ await navigator.clipboard.write([new ClipboardItem({"text/html":new Blob([h],{type:"text/html"}),"text/plain":new Blob([tmp.innerText],{type:"text/plain"})})]); $("copyBtn").textContent="Copied – paste into Outlook"; }catch(e){ $("copyBtn").textContent="Copy not allowed here"; } };
 $("sendBtn").onclick=async()=>{
   const m = window._mail, msg = $("sendMsg"), btn=$("sendBtn");
   if(!CONFIG.flowUrl){ msg.innerHTML=`<div class="note bad">Sending from the site isn't switched on yet. Use Open in Outlook for now.</div>`; return; }
